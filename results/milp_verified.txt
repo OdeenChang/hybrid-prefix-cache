@@ -1,0 +1,6 @@
+=== Exact HiGHS Coupled MILP Verification (30 random branching traces, M=14, gamma=4) ===
+  Mean Exact Offline OPT_Coupled CSR : 65.25%
+  Mean Exact Offline OPT_Align(S=g)  : 45.05%  (Price of Alignment = -20.20 pp!)
+  Max Single-Trace Alignment Penalty : -33.81 pp
+  Traces where OPT_Align hit 0.00%   : 0/30
+  PASS: Exact MILP independently confirms large Price of Alignment on coupled prefix trees!
