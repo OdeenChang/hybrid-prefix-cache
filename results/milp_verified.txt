@@ -1,6 +1,15 @@
-=== Exact HiGHS Coupled MILP Verification (30 random branching traces, M=14, gamma=4) ===
-  Mean Exact Offline OPT_Coupled CSR : 65.25%
-  Mean Exact Offline OPT_Align(S=g)  : 45.05%  (Price of Alignment = -20.20 pp!)
-  Max Single-Trace Alignment Penalty : -33.81 pp
+[Causal Unit Test] [a,b],[a,b],[a,c] (M=4,g=2): saved = 2.0/6.0 (PASS: exact 2/6)
+
+=== Exact Causal HiGHS Coupled MILP (30 branching traces, M=14, gamma=4, beta=0.05, 0-gap) ===
+  Mean Exact Offline OPT_Coupled CSR : 60.72% (Zero-Orphan max diff = 1.71e-13)
+  Mean Exact Offline OPT_Align(S=g)  : 42.98% (Price of Alignment = -17.74 pp)
+  Max Single-Trace Alignment Penalty : -30.71 pp
   Traces where OPT_Align hit 0.00%   : 0/30
-  PASS: Exact MILP independently confirms large Price of Alignment on coupled prefix trees!
+
+=== Exact Causal HiGHS Coupled MILP (30 branching traces, M=14, gamma=4, beta=0.0, 0-gap) ===
+  Mean Exact Offline OPT_Coupled CSR : 63.07% (Zero-Orphan max diff = 5.68e-14)
+  Mean Exact Offline OPT_Align(S=g)  : 45.27% (Price of Alignment = -17.80 pp)
+  Max Single-Trace Alignment Penalty : -31.03 pp
+  Traces where OPT_Align hit 0.00%   : 0/30
+
+PASS: Exact Causal MILP & Zero-Orphan Optimality verified on all 30 traces (0.0 MIP gap)!

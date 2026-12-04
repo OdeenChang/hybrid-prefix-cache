@@ -1,18 +1,19 @@
-=== Paper C: Formal Theorem & Adversarial Verifier ===
+=== Paper C: Formal Theorem, Counterexample & Adversarial Verifier ===
 
-[Theorem 1] Dual Impossibility (Alignment Cliff vs. Fork-Blindness)
-  PASS: Alignment Cliff (0% hit vs 95%+ Turn-End; <35% capacity at S=gamma/4)
-  PASS: Fork-Blindness & Exact EOQ Anchor Law S* = 17.89 (J* = 4.47 verified global min)
+[Theorem 1] Alignment Cliff vs. Fork-Blindness + Surrogate EOQ Corollary
+  PASS: Cold-start Alignment Cliff (0% vs (T-1)/T), dense-layout inflation (<35% cap)
+  PASS: First-Fork Blindness, discrete residual (S-1)/2, surrogate EOQ S* = 17.89
 
-[Theorem 2] Coupled Zero-Orphan Eviction: Radix-LRU Blowup vs Bundle-Landlord
-  PASS: Adversarial tree (gamma=200, L=4000, k=2): Coupled Radix-LRU = 2001.00x OPT, Bundle-Landlord = 1.00x OPT (exact 1.0x!)
+[Theorem 2] Coupled Eviction: Radix-LRU Blowup, Exact Landlord Counterexample & Young Bound
+  PASS [Counterexample]: Disjoint M=M_OPT=8 (g=2,L=3,k=2) -> Exact Landlord = 5/2 (2.50x OPT) <= Young bound 8.0x (disproves old 1.6x & universal 1.0x!)
+  PASS [Young Exact Potential]: (M_OPT-1)(M-s+1) - (M_OPT-s)M = (s-1)(M-M_OPT+1) >= 0 verified -> M/(M-M_OPT+1) bound holds on disjoint fixed bundles
+  PASS [Instance L=4000,k=2,g=200]: Radix-LRU = 2001.00x (beta=0) / 9999.00x (beta=0.002); Bundle-Landlord = 1.00x on this instance
 
-[Theorem 3] Asymmetric Checkpoint-First Multi-Tier Law (Real NVMe Calibration)
-  PASS: Contiguity Advantage = 2.23x (62.5 MiB ckpt 32.99 ms vs equiv fragmented KV 73.54 ms)
-  PASS: Exact Qwen4 NVMe Payback Depth: p=0.50 -> 90.63 tok; p=0.05 -> 710.38 tok
+[Theorem 3] Asymmetric Checkpoint-First Action Law (Round-Trip Condition + Counterexample)
+  PASS [Counterexample]: Read advantage (0.5 < 1.0) fails round-trip (101 > 4) when write cost dominates
+  PASS [PM9C1a NVMe]: Read adv = 2.23x, Round-trip adv = 1.97x; Payback depth (p=0.50/0.05/E[N]=3): 91.05 / 713.60 / 33.40 tok
 
-[Theorem 4] Three-Way MoE-Weight vs Hybrid-Prefix-Cache HBM Partitioning
-  PASS: Measured RTX 5060 decode penalty = +1.31 ms/tok per GB displaced from MoE -> KV
-  PASS: Break-even generation length G_out* = 1041.79 tok (short agentic turns prefer KV/ckpt; long CoT >1040 tok prefers GPU MoE!)
+[Proposition 4] Local Marginal Break-Even (Discrete MoE Layers vs. Prefix Cache HBM)
+  PASS: Two-point RTX 5060 decode slope = +1.31 ms/tok/GB; scenario break-even G_out* = 1037.09 tok
 
-ALL 4 THEOREMS PASSED ALL HARD ASSERTIONS!
+ALL THEOREMS, COUNTEREXAMPLES & ASSERTIONS PASSED!

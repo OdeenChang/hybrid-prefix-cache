@@ -1,42 +1,48 @@
 
-=== Closed-Loop 20-Seed True-CRN [Steady-Poisson, lambda=0.16] ===
-vLLM-Align           MeanTTFT= 1044.1ms P99TTFT= 3255.6ms Tput= 0.42r/s BHR= 52.8% Collapse=5/20
-Turn-LRU             MeanTTFT= 1210.7ms P99TTFT= 3993.1ms Tput= 0.42r/s BHR= 54.8% Collapse=7/20
-HybridAnchor-APL     MeanTTFT= 1030.8ms P99TTFT= 3382.8ms Tput= 0.42r/s BHR= 56.8% Collapse=6/20
-2T-Naive-LRU         MeanTTFT=  720.0ms P99TTFT= 2343.5ms Tput= 0.42r/s BHR= 60.3% Collapse=3/20
-AsymAnchor-2T        MeanTTFT=  635.8ms P99TTFT= 2216.8ms Tput= 0.42r/s BHR= 63.1% Collapse=2/20
+=== TRUE Closed-Loop 20-Seed CRN [Steady-Poisson, lambda=0.16] ===
+Align-Fixed        Mean=1045.6ms SeedP99= 3118.8ms PoolP99= 6957.1ms Tput=0.407r/s BHR= 49.1% LogWr=     0 Col=5/20 dP99=+630+-782ms (wins=5/20)
+Turn-End-Only      Mean=1275.8ms SeedP99= 3964.1ms PoolP99= 8947.5ms Tput=0.401r/s BHR= 46.7% LogWr=     0 Col=8/20 dP99=+1475+-1260ms (wins=3/20)
++Branch-LRU        Mean=1231.6ms SeedP99= 3693.2ms PoolP99= 7934.8ms Tput=0.403r/s BHR= 49.7% LogWr=     0 Col=8/20 dP99=+1204+-1056ms (wins=4/20)
+HybridAnchor-APL   Mean=1012.6ms SeedP99= 3111.5ms PoolP99= 7190.4ms Tput=0.409r/s BHR= 53.4% LogWr=     0 Col=7/20 dP99=+622+-766ms (wins=5/20)
+2T-Naive-LRU       Mean= 750.3ms SeedP99= 2489.1ms PoolP99= 3044.5ms Tput=0.413r/s BHR= 59.9% LogWr= 12374 Col=5/20 dP99=+0+-0ms (wins=0/20)
+AsymAnchor-2T      Mean= 751.6ms SeedP99= 2492.9ms PoolP99= 3272.4ms Tput=0.414r/s BHR= 59.5% LogWr=  7192 Col=5/20 dP99=+4+-118ms (wins=6/20)
 
-=== Closed-Loop 20-Seed True-CRN [Steady-Poisson, lambda=0.2] ===
-vLLM-Align           MeanTTFT= 1963.0ms P99TTFT= 5516.6ms Tput= 0.56r/s BHR= 49.7% Collapse=10/20
-Turn-LRU             MeanTTFT= 2527.5ms P99TTFT= 7189.4ms Tput= 0.55r/s BHR= 50.7% Collapse=11/20
-HybridAnchor-APL     MeanTTFT= 1982.8ms P99TTFT= 5771.7ms Tput= 0.56r/s BHR= 53.3% Collapse=11/20
-2T-Naive-LRU         MeanTTFT=  916.9ms P99TTFT= 2857.5ms Tput= 0.56r/s BHR= 61.3% Collapse=6/20
-AsymAnchor-2T        MeanTTFT=  757.2ms P99TTFT= 2487.3ms Tput= 0.56r/s BHR= 64.0% Collapse=2/20
+=== TRUE Closed-Loop 20-Seed CRN [Steady-Poisson, lambda=0.22] ===
+Align-Fixed        Mean=1468.7ms SeedP99= 4160.4ms PoolP99= 9745.5ms Tput=0.539r/s BHR= 45.5% LogWr=     0 Col=9/20 dP99=+1283+-1103ms (wins=8/20)
+Turn-End-Only      Mean=1873.3ms SeedP99= 5293.7ms PoolP99=13746.8ms Tput=0.531r/s BHR= 41.9% LogWr=     0 Col=11/20 dP99=+2416+-1715ms (wins=3/20)
++Branch-LRU        Mean=1873.1ms SeedP99= 5341.1ms PoolP99=13011.3ms Tput=0.529r/s BHR= 42.9% LogWr=     0 Col=12/20 dP99=+2463+-1560ms (wins=2/20)
+HybridAnchor-APL   Mean=1360.8ms SeedP99= 4010.9ms PoolP99= 8059.3ms Tput=0.544r/s BHR= 49.6% LogWr=     0 Col=10/20 dP99=+1133+-919ms (wins=5/20)
+2T-Naive-LRU       Mean= 885.6ms SeedP99= 2877.7ms PoolP99= 3831.3ms Tput=0.552r/s BHR= 61.3% LogWr= 17483 Col=6/20 dP99=+0+-0ms (wins=0/20)
+AsymAnchor-2T      Mean= 883.9ms SeedP99= 2790.1ms PoolP99= 3676.4ms Tput=0.551r/s BHR= 59.6% LogWr= 10562 Col=6/20 dP99=-88+-217ms (wins=8/20)
 
-=== Closed-Loop 20-Seed True-CRN [Steady-Poisson, lambda=0.3] ===
-vLLM-Align           MeanTTFT= 3012.8ms P99TTFT= 8241.2ms Tput= 0.67r/s BHR= 48.2% Collapse=12/20
-Turn-LRU             MeanTTFT= 4113.1ms P99TTFT=11161.8ms Tput= 0.67r/s BHR= 47.7% Collapse=16/20
-HybridAnchor-APL     MeanTTFT= 3261.3ms P99TTFT= 8873.1ms Tput= 0.67r/s BHR= 51.1% Collapse=11/20
-2T-Naive-LRU         MeanTTFT= 1116.1ms P99TTFT= 3351.8ms Tput= 0.70r/s BHR= 63.3% Collapse=10/20
-AsymAnchor-2T        MeanTTFT=  848.1ms P99TTFT= 2776.1ms Tput= 0.70r/s BHR= 65.4% Collapse=7/20
+=== TRUE Closed-Loop 20-Seed CRN [Steady-Poisson, lambda=0.28] ===
+Align-Fixed        Mean=2045.6ms SeedP99= 5732.9ms PoolP99=11256.3ms Tput=0.649r/s BHR= 41.8% LogWr=     0 Col=14/20 dP99=+2362+-1406ms (wins=6/20)
+Turn-End-Only      Mean=2800.9ms SeedP99= 7441.6ms PoolP99=17062.5ms Tput=0.624r/s BHR= 36.2% LogWr=     0 Col=14/20 dP99=+4071+-1972ms (wins=1/20)
++Branch-LRU        Mean=2752.0ms SeedP99= 7309.5ms PoolP99=16898.4ms Tput=0.628r/s BHR= 36.9% LogWr=     0 Col=14/20 dP99=+3939+-1930ms (wins=2/20)
+HybridAnchor-APL   Mean=1931.6ms SeedP99= 5501.7ms PoolP99=10000.4ms Tput=0.658r/s BHR= 45.5% LogWr=     0 Col=14/20 dP99=+2131+-1352ms (wins=5/20)
+2T-Naive-LRU       Mean=1063.1ms SeedP99= 3371.0ms PoolP99= 4660.9ms Tput=0.677r/s BHR= 62.7% LogWr= 21865 Col=11/20 dP99=+0+-0ms (wins=0/20)
+AsymAnchor-2T      Mean=1043.6ms SeedP99= 3280.7ms PoolP99= 4808.9ms Tput=0.678r/s BHR= 59.7% LogWr= 13321 Col=10/20 dP99=-90+-232ms (wins=11/20)
 
-=== Closed-Loop 20-Seed True-CRN [Bursty-NHPP, lambda=0.2] ===
-vLLM-Align           MeanTTFT= 5551.8ms P99TTFT=13642.6ms Tput= 0.64r/s BHR= 47.4% Collapse=14/20
-Turn-LRU             MeanTTFT= 6730.4ms P99TTFT=17048.1ms Tput= 0.63r/s BHR= 47.4% Collapse=18/20
-HybridAnchor-APL     MeanTTFT= 5881.7ms P99TTFT=14597.4ms Tput= 0.63r/s BHR= 50.2% Collapse=16/20
-2T-Naive-LRU         MeanTTFT= 1792.1ms P99TTFT= 4402.8ms Tput= 0.72r/s BHR= 65.3% Collapse=10/20
-AsymAnchor-2T        MeanTTFT= 1346.4ms P99TTFT= 3416.8ms Tput= 0.72r/s BHR= 67.1% Collapse=8/20
+=== TRUE Closed-Loop 20-Seed CRN [Bursty-NHPP, lambda=0.16] ===
+Align-Fixed        Mean=2864.4ms SeedP99= 7633.1ms PoolP99=15478.0ms Tput=0.628r/s BHR= 39.4% LogWr=     0 Col=17/20 dP99=+3729+-1697ms (wins=4/20)
+Turn-End-Only      Mean=3462.2ms SeedP99= 9082.6ms PoolP99=18865.2ms Tput=0.603r/s BHR= 35.2% LogWr=     0 Col=19/20 dP99=+5179+-2091ms (wins=1/20)
++Branch-LRU        Mean=3270.9ms SeedP99= 8606.3ms PoolP99=17321.0ms Tput=0.610r/s BHR= 37.2% LogWr=     0 Col=17/20 dP99=+4703+-2048ms (wins=4/20)
+HybridAnchor-APL   Mean=2732.7ms SeedP99= 6899.6ms PoolP99=17451.4ms Tput=0.634r/s BHR= 44.0% LogWr=     0 Col=15/20 dP99=+2996+-1906ms (wins=5/20)
+2T-Naive-LRU       Mean=1398.9ms SeedP99= 3903.7ms PoolP99= 6576.1ms Tput=0.705r/s BHR= 65.0% LogWr= 22646 Col=14/20 dP99=+0+-0ms (wins=0/20)
+AsymAnchor-2T      Mean=1435.0ms SeedP99= 3753.3ms PoolP99= 7412.1ms Tput=0.700r/s BHR= 61.1% LogWr= 14653 Col=11/20 dP99=-150+-249ms (wins=12/20)
 
-=== Closed-Loop 20-Seed True-CRN [Bursty-NHPP, lambda=0.2] ===
-vLLM-Align           MeanTTFT= 9774.6ms P99TTFT=23070.6ms Tput= 0.76r/s BHR= 44.0% Collapse=18/20
-Turn-LRU             MeanTTFT=11672.4ms P99TTFT=27622.5ms Tput= 0.74r/s BHR= 42.1% Collapse=19/20
-HybridAnchor-APL     MeanTTFT=10575.5ms P99TTFT=24755.3ms Tput= 0.76r/s BHR= 44.9% Collapse=18/20
-2T-Naive-LRU         MeanTTFT= 2426.5ms P99TTFT= 5682.9ms Tput= 0.94r/s BHR= 66.7% Collapse=17/20
-AsymAnchor-2T        MeanTTFT= 1749.0ms P99TTFT= 4247.7ms Tput= 0.94r/s BHR= 68.6% Collapse=10/20
+=== TRUE Closed-Loop 20-Seed CRN [Bursty-NHPP, lambda=0.22] ===
+Align-Fixed        Mean=4766.8ms SeedP99=11891.4ms PoolP99=23793.2ms Tput=0.756r/s BHR= 33.7% LogWr=     0 Col=20/20 dP99=+6523+-2408ms (wins=1/20)
+Turn-End-Only      Mean=6094.1ms SeedP99=14958.3ms PoolP99=29241.4ms Tput=0.694r/s BHR= 22.6% LogWr=     0 Col=19/20 dP99=+9589+-3000ms (wins=1/20)
++Branch-LRU        Mean=5818.7ms SeedP99=14265.6ms PoolP99=28804.6ms Tput=0.708r/s BHR= 24.2% LogWr=     0 Col=20/20 dP99=+8897+-2730ms (wins=1/20)
+HybridAnchor-APL   Mean=4609.0ms SeedP99=11536.7ms PoolP99=23308.3ms Tput=0.763r/s BHR= 35.4% LogWr=     0 Col=20/20 dP99=+6168+-2150ms (wins=1/20)
+2T-Naive-LRU       Mean=2068.5ms SeedP99= 5368.8ms PoolP99= 9829.1ms Tput=0.923r/s BHR= 66.2% LogWr= 31226 Col=18/20 dP99=+0+-0ms (wins=0/20)
+AsymAnchor-2T      Mean=2165.2ms SeedP99= 5203.6ms PoolP99= 9945.5ms Tput=0.916r/s BHR= 60.8% LogWr= 19663 Col=15/20 dP99=-165+-422ms (wins=14/20)
 
-=== Closed-Loop 20-Seed True-CRN [Bursty-NHPP, lambda=0.3] ===
-vLLM-Align           MeanTTFT=17486.6ms P99TTFT=41520.3ms Tput= 0.86r/s BHR= 38.2% Collapse=19/20
-Turn-LRU             MeanTTFT=20099.5ms P99TTFT=47939.2ms Tput= 0.83r/s BHR= 34.6% Collapse=20/20
-HybridAnchor-APL     MeanTTFT=19070.7ms P99TTFT=44879.8ms Tput= 0.84r/s BHR= 37.4% Collapse=20/20
-2T-Naive-LRU         MeanTTFT= 3824.0ms P99TTFT= 8662.9ms Tput= 1.19r/s BHR= 68.3% Collapse=19/20
-AsymAnchor-2T        MeanTTFT= 2626.2ms P99TTFT= 6460.9ms Tput= 1.19r/s BHR= 69.7% Collapse=16/20
+=== TRUE Closed-Loop 20-Seed CRN [Bursty-NHPP, lambda=0.28] ===
+Align-Fixed        Mean=7458.6ms SeedP99=16762.1ms PoolP99=30410.2ms Tput=0.825r/s BHR= 27.3% LogWr=     0 Col=20/20 dP99=+9568+-2187ms (wins=1/20)
+Turn-End-Only      Mean=9279.6ms SeedP99=20270.4ms PoolP99=33404.2ms Tput=0.747r/s BHR= 15.2% LogWr=     0 Col=20/20 dP99=+13077+-2658ms (wins=0/20)
++Branch-LRU        Mean=8702.4ms SeedP99=18498.1ms PoolP99=31335.8ms Tput=0.774r/s BHR= 19.5% LogWr=     0 Col=20/20 dP99=+11304+-2217ms (wins=0/20)
+HybridAnchor-APL   Mean=7126.4ms SeedP99=15782.7ms PoolP99=31211.9ms Tput=0.846r/s BHR= 28.5% LogWr=     0 Col=20/20 dP99=+8589+-2092ms (wins=1/20)
+2T-Naive-LRU       Mean=3239.7ms SeedP99= 7193.8ms PoolP99=14550.8ms Tput=1.084r/s BHR= 66.3% LogWr= 38491 Col=19/20 dP99=+0+-0ms (wins=0/20)
+AsymAnchor-2T      Mean=3331.4ms SeedP99= 7083.2ms PoolP99=11399.3ms Tput=1.074r/s BHR= 60.2% LogWr= 22154 Col=20/20 dP99=-111+-702ms (wins=9/20)

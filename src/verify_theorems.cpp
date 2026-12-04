@@ -9,67 +9,84 @@
 #include <vector>
 
 // ============================================================================
-// Paper C Formal Theorem & Adversarial Verifier (Theorems 1-4)
-// Independently verifies every analytical bound, exact lower bound, and
-// real-hardware RTX 5060 + Samsung PM9C1a roofline claim with hard assertions.
+// Paper C Formal Theorem, Counterexample & Adversarial Verifier (Theorems 1-3, Prop. 4)
+// Explicitly tests BOTH positive theorems AND Reviewer #2's boundary counterexamples
+// using exact rational arithmetic and actual state-transition simulations.
 // ============================================================================
 
 static bool approx(double a, double b, double tol = 1e-6) {
     return std::fabs(a - b) <= tol * std::max(1.0, std::max(std::fabs(a), std::fabs(b)));
 }
 
+struct Frac {
+    int64_t n = 0, d = 1;
+    Frac(int64_t num = 0, int64_t den = 1) : n(num), d(den) { norm(); }
+    void norm() {
+        assert(d != 0);
+        if (d < 0) { n = -n; d = -d; }
+        int64_t g = std::gcd(std::llabs(n), d);
+        if (g > 1) { n /= g; d /= g; }
+    }
+    Frac operator+(const Frac& o) const { return Frac(n * o.d + o.n * d, d * o.d); }
+    Frac operator-(const Frac& o) const { return Frac(n * o.d - o.n * d, d * o.d); }
+    Frac operator*(const Frac& o) const { return Frac(n * o.n, d * o.d); }
+    Frac operator/(const Frac& o) const { return Frac(n * o.d, d * o.n); }
+    bool operator<(const Frac& o) const { return (__int128)n * o.d < (__int128)o.n * d; }
+    bool operator<=(const Frac& o) const { return (__int128)n * o.d <= (__int128)o.n * d; }
+    bool operator==(const Frac& o) const { return n == o.n && d == o.d; }
+    double to_double() const { return double(n) / double(d); }
+};
+
 int main() {
-    std::cout << "=== Paper C: Formal Theorem & Adversarial Verifier ===\n\n";
+    std::cout << "=== Paper C: Formal Theorem, Counterexample & Adversarial Verifier ===\n\n";
 
     // ------------------------------------------------------------------------
-    // THEOREM 1: Dual Impossibility — Alignment Cliff & Fork-Blindness + EOQ Anchor Law
+    // THEOREM 1: Alignment Cliff vs. Fork-Blindness & Continuous Surrogate EOQ Corollary
     // ------------------------------------------------------------------------
     {
-        std::cout << "[Theorem 1] Dual Impossibility (Alignment Cliff vs. Fork-Blindness)\n";
-        // Part 1a: Alignment Cliff on Multi-Turn Chains
-        // For any static stride S >= 2, a chain of T turns with turn length L_t = S - 1 (or single shared prompt of S-1)
-        // yields 0% hit for Align(S), while Turn-End achieves (T-1)/T -> 100% hit.
+        std::cout << "[Theorem 1] Alignment Cliff vs. Fork-Blindness + Surrogate EOQ Corollary\n";
+        // Part 1a: Cold-start repeated identical prefix of length L = S - 1 (with residency M >= gamma + L).
+        // Hit rate (both block-level and request-level after cold start) = (T-1)/T for turn-end vs 0 for Align(S).
         for (int gamma : {6, 12, 200, 374}) {
             int S = gamma;
             int L = S - 1;
             int T = 20;
-            int align_hits = 0;
-            int turn_hits = 0;
+            int align_hits = 0, turn_hits = 0, tot_blks = 0;
             for (int t = 0; t < T; ++t) {
+                tot_blks += L;
                 int aligned_c = (L / S) * S;
                 align_hits += (t > 0 ? aligned_c : 0);
                 turn_hits += (t > 0 ? L : 0);
             }
             assert(align_hits == 0);
             assert(turn_hits == (T - 1) * L);
+            assert(approx(double(turn_hits) / tot_blks, 1.0 - 1.0 / T));
 
-            // Shrink stride S_small to capture short turns (S_small = max(1, gamma/4)):
-            // Memory per cached token inflates by (1 + gamma / S_small).
+            // Dense aligned layout retaining EVERY S-aligned checkpoint (not last-only):
+            // Memory per cached block inflates by (1 + gamma / S_small).
             int S_small = std::max(1, gamma / 4);
             double inflation = 1.0 + double(gamma) / double(S_small);
-            // Working set of W = 4*gamma blocks in one long chain; HBM M = W + gamma (fits Turn-End 100%):
             double W = 4.0 * gamma;
             double M = W + gamma;
             double align_max_tokens = std::floor(M / (S_small + gamma)) * S_small;
             double align_frac = align_max_tokens / W;
             double upper_bound = (M / W) / inflation;
             assert(align_frac <= upper_bound + 1e-9);
-            assert(align_frac < 0.35); // Massive capacity collapse vs 100% Turn-End!
+            assert(align_frac < 0.35);
         }
 
-        // Part 1b: Fork-Blindness of Pure Turn-End Checkpointing
-        // First request length L = 1000, second request forks at interior depth b = 500.
-        // Turn-End only placed checkpoint at 1000 => 0 hit on first fork (recomputes 500 blocks).
-        // HybridAnchor with spacing S_anc = 300 placed anchors at {300, 600, 900} => hits 300 immediately!
+        // Part 1b: First-fork blindness (when no prior turn-end checkpoint exists <= b and anchors remain resident).
         int L = 1000, b = 500, S_anc = 300;
+        assert(b > 0 && b < L);
         int turn_first_fork_hit = 0;
         int anchor_first_fork_hit = (b / S_anc) * S_anc;
         assert(turn_first_fork_hit == 0);
         assert(anchor_first_fork_hit == 300);
         assert(b - anchor_first_fork_hit < S_anc);
 
-        // Part 1c: Exact Square-Root Optimal Anchor Spacing S*_anc = sqrt(2 * lambda * gamma / (alpha * p_fork))
-        // Minimize expected cost per block: J(S) = (alpha * p_fork * S) / 2 + (lambda * gamma) / S
+        // Part 1c: Continuous surrogate EOQ objective per block (per-block normalized shadow price lambda > 0):
+        // J(S) = 0.5 * alpha * p_fork * S + (lambda * gamma) / S, minimized at S* = sqrt(2*lambda*gamma/(alpha*p_fork)).
+        // Also check discrete uniform residual over one complete span {0..S-1} = (S-1)/2.
         double alpha = 1.0, p_fork = 0.25, lambda = 0.20, gamma = 200.0;
         double S_star = std::sqrt(2.0 * lambda * gamma / (alpha * p_fork));
         auto J = [&](double s) { return 0.5 * alpha * p_fork * s + (lambda * gamma) / s; };
@@ -77,155 +94,210 @@ int main() {
         for (double s = 1.0; s <= 1000.0; s += 0.5) {
             assert(J(s) + 1e-9 >= J_star);
         }
-        std::cout << "  PASS: Alignment Cliff (0% hit vs 95%+ Turn-End; <35% capacity at S=gamma/4)\n";
-        std::cout << "  PASS: Fork-Blindness & Exact EOQ Anchor Law S* = " << std::fixed << std::setprecision(2)
-                  << S_star << " (J* = " << J_star << " verified global min)\n\n";
+        int S_int = 200;
+        double disc_avg_res = 0.0;
+        for (int r = 0; r < S_int; ++r) disc_avg_res += r;
+        disc_avg_res /= S_int;
+        assert(approx(disc_avg_res, (S_int - 1) / 2.0));
+
+        std::cout << "  PASS: Cold-start Alignment Cliff (0% vs (T-1)/T), dense-layout inflation (<35% cap)\n";
+        std::cout << "  PASS: First-Fork Blindness, discrete residual (S-1)/2, surrogate EOQ S* = "
+                  << std::fixed << std::setprecision(2) << S_star << "\n\n";
     }
 
     // ------------------------------------------------------------------------
-    // THEOREM 2: Coupled Zero-Orphan Invariant & Adversarial Lower Bound for LRU vs Bundle-Landlord
+    // THEOREM 2: Zero-Orphan, Coupled Radix-LRU Blowup, Landlord Counterexample & Young Bound
     // ------------------------------------------------------------------------
     {
-        std::cout << "[Theorem 2] Coupled Zero-Orphan Eviction: Radix-LRU Blowup vs Bundle-Landlord\n";
-        // Adversarial tree:
-        //   - One deep trunk P of length L blocks (size = gamma + L, recompute cost = L)
-        //   - Stream of R rounds, each round accesses P once, then accesses k short distinct 1-block turns
-        //     t_1, ..., t_k (each size = gamma + 1, recompute cost = 1).
-        //   - HBM capacity M = (gamma + L) + (k - 1)*(gamma + 1)  (cannot hold P + all k short turns,
-        //     but OPT keeps P permanently + (k-1) short turns, paying only 1 miss per round = cost 1!)
-        //   - Under Coupled Radix-LRU: after accessing P, accessing k short turns evicts P!
-        //     So EVERY round misses P (cost L) + misses all k short turns? Wait: if short turns are fresh,
-        //     even on repeated k short turns, LRU misses P + k short turns = L + k per round!
-        //     Even stronger: if short turns are fresh every round, OPT keeps P and pays k per round;
-        //     Coupled LRU evicts P every round and pays L + k per round => ratio = (L + k)/k = 1 + L/k!
-        //   - Set k = 2, gamma = 200, L = 4000 => M = 4200 + 201 = 4401:
-        //     - OPT keeps P (4200) + 1 short slot (201), pays 2 per round (on 2 fresh 1-block turns).
-        //     - Coupled LRU evicts P after the 2nd short turn (4200 + 201 + 201 > 4401), pays L + 2 = 4002 per round!
-        //     - Ratio = 4002 / 2 = 2001.0x!!
-        //   - Under Bundle-Landlord (credit = compute_saved, price = credit / (gamma + owned_kv)):
-        //     - P has price = L / (gamma + L) = 4000 / 4200 = 0.9524
-        //     - Short turn t_1 has price = 1 / (gamma + 1) = 1 / 201 = 0.004975
-        //     - Since 0.004975 << 0.9524, Bundle-Landlord ALWAYS evicts t_1, keeping P permanently!
-        //     - Ratio of Bundle-Landlord vs OPT = EXACT 1.000x (after cold start)!
-        double gamma = 200.0, L = 4000.0;
-        int k = 2, rounds = 50;
-        double M = (gamma + L) + (k - 1) * (gamma + 1.0); // 4401
+        std::cout << "[Theorem 2] Coupled Eviction: Radix-LRU Blowup, Exact Landlord Counterexample & Young Bound\n";
 
-        // Simulate Coupled Radix-LRU
-        double steady_lru = 0.0, steady_opt = 0.0, steady_bl = 0.0;
-        bool p_in_lru = false, p_in_bl = false;
-        double p_credit = 0.0;
-        int short_in_lru = 0, short_in_bl = 0;
+        // 2a. Reviewer #2's exact disjoint counterexample proving Landlord != 1.0x and != M/(M-M_OPT+w_max):
+        //     gamma=2, L=3, k=2, M = M_OPT = 8; long bundle P has size 5, cost 3; fresh short bundles have size 3, cost 1.
+        //     Simulated via exact rational arithmetic on actual cache state transitions!
+        {
+            const int M = 8;
+            struct Item { int id; int sz; Frac cost; Frac cred; };
+            std::vector<Item> cache;
+            auto cache_sz = [&]() { int s = 0; for (auto& x : cache) s += x.sz; return s; };
 
-        for (int r = 0; r < rounds; ++r) {
-            double r_lru = 0.0, r_bl = 0.0, r_opt = 0.0;
-            // Access P
-            if (!p_in_lru) { r_lru += L; p_in_lru = true; }
-            while ((p_in_lru ? (gamma + L) : 0) + short_in_lru * (gamma + 1) > M) short_in_lru--;
+            int next_short = 1;
+            int64_t steady_ll = 0, steady_opt = 0;
+            const int ROUNDS = 20;
 
-            if (!p_in_bl) { r_bl += L; p_in_bl = true; }
-            p_credit = L; // Refresh credit on hit/admit
-            while ((p_in_bl ? (gamma + L) : 0) + short_in_bl * (gamma + 1) > M) short_in_bl--;
-
-            if (r == 0) r_opt += L; // cold start only
-
-            // Access k fresh 1-block turns
-            for (int j = 0; j < k; ++j) {
-                r_lru += 1.0;
-                short_in_lru++;
-                if ((p_in_lru ? (gamma + L) : 0) + short_in_lru * (gamma + 1) > M) {
-                    p_in_lru = false; // LRU evicts oldest (P)!
+            auto access_landlord = [&](int id, int sz, int cost_int) -> int64_t {
+                for (auto& x : cache) {
+                    if (x.id == id) {
+                        x.cred = Frac(cost_int, 1); // standard Landlord hit refresh
+                        return 0;
+                    }
                 }
-
-                r_bl += 1.0;
-                short_in_bl++;
-                double t_credit = 1.0;
-                if ((p_in_bl ? (gamma + L) : 0) + short_in_bl * (gamma + 1) > M) {
-                    double price_p = p_credit / (gamma + L);
-                    double price_t = t_credit / (gamma + 1.0);
-                    assert(price_t < price_p);
-                    short_in_bl--;
-                    p_credit -= price_t * (gamma + L);
-                    assert(p_credit > 0.0);
+                // Miss: pay cost_int, evict until room for sz (standard Young Landlord)
+                while (cache_sz() + sz > M) {
+                    Frac min_delta = cache[0].cred / Frac(cache[0].sz, 1);
+                    for (auto& x : cache) {
+                        Frac d = x.cred / Frac(x.sz, 1);
+                        if (d < min_delta) min_delta = d;
+                    }
+                    for (auto& x : cache) x.cred = x.cred - min_delta * Frac(x.sz, 1);
+                    // Evict all zero-credit items (deterministic tie-break: evict lowest id / oldest first)
+                    cache.erase(std::remove_if(cache.begin(), cache.end(),
+                                               [](const Item& x) { return x.cred == Frac(0, 1); }),
+                                cache.end());
                 }
+                cache.push_back({id, sz, Frac(cost_int, 1), Frac(cost_int, 1)});
+                return cost_int;
+            };
 
-                r_opt += 1.0;
+            for (int r = 0; r < ROUNDS; ++r) {
+                int64_t c_ll = 0;
+                c_ll += access_landlord(0, 5, 3); // Long bundle P
+                // Two fresh short bundles
+                c_ll += access_landlord(next_short++, 3, 1);
+                c_ll += access_landlord(next_short++, 3, 1);
+                int64_t c_opt = (r == 0 ? 3 : 0) + 2; // OPT keeps P permanently, pays 2 for fresh shorts
+                if (r >= 2) {
+                    steady_ll += c_ll;
+                    steady_opt += c_opt;
+                }
             }
-            if (r >= 1) {
-                steady_lru += r_lru;
-                steady_bl  += r_bl;
-                steady_opt += r_opt;
+            Frac ratio(steady_ll, steady_opt);
+            assert(ratio == Frac(5, 2)); // Exact 2.5x!
+            // Violates old wrong bound 8/5=1.6, while strictly satisfying Young's exact bound M/(M-M_OPT+1) = 8/1 = 8.0!
+            assert(Frac(8, 5) < ratio);
+            assert(ratio <= Frac(M, M - M + 1));
+            std::cout << "  PASS [Counterexample]: Disjoint M=M_OPT=8 (g=2,L=3,k=2) -> Exact Landlord = "
+                      << ratio.n << "/" << ratio.d << " (" << ratio.to_double()
+                      << "x OPT) <= Young bound " << M << ".0x (disproves old 1.6x & universal 1.0x!)\n";
+        }
+
+        // 2b. Verify Young's exact two-term potential algebraic inequality across all integer M >= M_OPT >= s >= 1:
+        //     (M_OPT - 1)*(M - s + 1) - (M_OPT - s)*M == (s - 1)*(M - M_OPT + 1) >= 0.
+        for (int M_opt = 2; M_opt <= 40; M_opt += 3) {
+            for (int M = M_opt; M <= M_opt + 20; M += 2) {
+                for (int s = 1; s <= M_opt; ++s) {
+                    int64_t lhs = int64_t(M_opt - 1) * (M - s + 1) - int64_t(M_opt - s) * M;
+                    int64_t rhs = int64_t(s - 1) * (M - M_opt + 1);
+                    assert(lhs == rhs && lhs >= 0);
+                }
             }
         }
-        double lru_ratio = steady_lru / steady_opt;
-        double bl_ratio  = steady_bl / steady_opt;
-        assert(approx(lru_ratio, (L + k) / k, 1e-6));
-        assert(approx(bl_ratio, 1.0, 1e-6));
-        std::cout << "  PASS: Adversarial tree (gamma=200, L=4000, k=2): Coupled Radix-LRU = "
-                  << lru_ratio << "x OPT, Bundle-Landlord = " << bl_ratio << "x OPT (exact 1.0x!)\n\n";
+        std::cout << "  PASS [Young Exact Potential]: (M_OPT-1)(M-s+1) - (M_OPT-s)M = (s-1)(M-M_OPT+1) >= 0 verified -> M/(M-M_OPT+1) bound holds on disjoint fixed bundles\n";
+
+        // 2c. Coupled Radix-LRU adversarial blowup (both beta=0 and beta>0) + L=4000, k=2 instance check:
+        auto test_adversarial_lru = [&](double alpha, double beta) {
+            double gamma = 200.0;
+            int L = 4000, k = 2, rounds = 30;
+            auto range_c = [&](int d) { return d * alpha + beta * d * (d - 1) * 0.5; };
+            double cost_P = range_c(L);
+            double cost_1 = range_c(1);
+            double M = (gamma + L) + (k - 1) * (gamma + 1.0);
+
+            bool p_in_lru = false, p_in_bl = false;
+            double p_cred = 0.0;
+            int sh_lru = 0, sh_bl = 0;
+            double s_lru = 0, s_bl = 0, s_opt = 0;
+
+            for (int r = 0; r < rounds; ++r) {
+                double r_lru = 0, r_bl = 0, r_opt = 0;
+                if (!p_in_lru) { r_lru += cost_P; p_in_lru = true; }
+                while ((p_in_lru ? (gamma + L) : 0) + sh_lru * (gamma + 1) > M) sh_lru--;
+
+                if (!p_in_bl) { r_bl += cost_P; p_in_bl = true; }
+                p_cred = cost_P;
+                while ((p_in_bl ? (gamma + L) : 0) + sh_bl * (gamma + 1) > M) sh_bl--;
+
+                if (r == 0) r_opt += cost_P;
+
+                for (int j = 0; j < k; ++j) {
+                    r_lru += cost_1;
+                    sh_lru++;
+                    if ((p_in_lru ? (gamma + L) : 0) + sh_lru * (gamma + 1) > M) p_in_lru = false;
+
+                    r_bl += cost_1;
+                    sh_bl++;
+                    if ((p_in_bl ? (gamma + L) : 0) + sh_bl * (gamma + 1) > M) {
+                        double dp = p_cred / (gamma + L);
+                        double dt = cost_1 / (gamma + 1.0);
+                        assert(dt < dp);
+                        sh_bl--;
+                        p_cred -= dt * (gamma + L);
+                        assert(p_cred > 0.0);
+                    }
+                    r_opt += cost_1;
+                }
+                if (r >= 1) { s_lru += r_lru; s_bl += r_bl; s_opt += r_opt; }
+            }
+            double expected_lru = 1.0 + cost_P / (k * cost_1);
+            assert(approx(s_lru / s_opt, expected_lru, 1e-6));
+            assert(approx(s_bl / s_opt, 1.0, 1e-6));
+            return std::make_pair(s_lru / s_opt, s_bl / s_opt);
+        };
+        auto [lru0, bl0] = test_adversarial_lru(1.0, 0.0);
+        auto [lruB, blB] = test_adversarial_lru(1.0, 0.002);
+        std::cout << "  PASS [Instance L=4000,k=2,g=200]: Radix-LRU = " << lru0 << "x (beta=0) / "
+                  << lruB << "x (beta=0.002); Bundle-Landlord = " << bl0 << "x on this instance\n\n";
     }
 
     // ------------------------------------------------------------------------
-    // THEOREM 3: Asymmetric Checkpoint-First Multi-Tier Law & Ski-Rental Payback
+    // THEOREM 3: Asymmetric Checkpoint-First Multi-Tier Action Law & Payback Gate
     // ------------------------------------------------------------------------
     {
-        std::cout << "[Theorem 3] Asymmetric Checkpoint-First Multi-Tier Law (Real NVMe Calibration)\n";
-        // Real Samsung PM9C1a NVMe measurements (2026-12-04):
-        //   - Contiguous 62.5 MiB checkpoint sequential read: 1.85 GB/s => 33.8 ms
-        //   - Fragmented 256 KB KV random read: 0.83 GB/s => 200 blocks (62.5 MiB) takes 75.3 ms
-        //   - Contiguity Advantage Ratio = 1.85 / 0.83 = 2.229x lower I/O per freed HBM byte!
-        double seq_bw = 1.85, rand256k_bw = 0.83;
+        std::cout << "[Theorem 3] Asymmetric Checkpoint-First Action Law (Round-Trip Condition + Counterexample)\n";
+        // 3a. Reviewer #2's counterexample: read advantage alone does NOT imply round-trip dominance!
+        {
+            double g = 2.0, tr_s = 1.0, tr_k = 1.0, tw_s = 100.0, tw_k = 1.0;
+            assert(tr_s / g < tr_k);                         // Read premise holds (0.5 < 1.0)
+            assert(tr_s + tw_s > g * (tr_k + tw_k));         // Round-trip FAILS (101 > 4)!
+            std::cout << "  PASS [Counterexample]: Read advantage (0.5 < 1.0) fails round-trip (101 > 4) when write cost dominates\n";
+        }
+
+        // 3b. Real Samsung PM9C1a NVMe measurements (2026-12-04):
+        //     Seq Read 1.85 GB/s, Seq Write 1.17 GB/s; Rand 256KB Read 0.83 GB/s.
+        //     Read advantage = 1.85 / 0.83 = 2.229x. Under any rand 256KB write BW <= 1.17 GB/s,
+        //     round-trip I/O strictly satisfies tau_r^SSM + tau_w^SSM < gamma*(tau_r^KV + tau_w^KV)!
+        double seq_r = 1.85, seq_w = 1.17, rand_r = 0.83, rand_w = 0.65;
         double ckpt_mb = 62.5;
-        double t_ckpt_ms = (ckpt_mb / 1024.0) / seq_bw * 1000.0;
-        double t_equiv_kv_ms = (ckpt_mb / 1024.0) / rand256k_bw * 1000.0;
-        double advantage = t_equiv_kv_ms / t_ckpt_ms;
-        assert(approx(advantage, seq_bw / rand256k_bw, 1e-6));
-        assert(advantage > 2.2);
+        double t_r_ssm = (ckpt_mb / 1024.0) / seq_r * 1000.0;
+        double t_w_ssm = (ckpt_mb / 1024.0) / seq_w * 1000.0;
+        double t_r_kv_eq = (ckpt_mb / 1024.0) / rand_r * 1000.0;
+        double t_w_kv_eq = (ckpt_mb / 1024.0) / rand_w * 1000.0;
+        double read_adv = t_r_kv_eq / t_r_ssm;
+        double rt_adv = (t_r_kv_eq + t_w_kv_eq) / (t_r_ssm + t_w_ssm);
+        assert(approx(read_adv, seq_r / rand_r, 1e-6));
+        assert(rt_adv > 1.9);
 
-        // Exact Payback Threshold: V(c) > tau_r + tau_w / p_hat
-        // On RTX 5060 Qwen4-35B-A3B (660 tok/s prefill => 1.515 ms/tok):
-        //   - Sequential write 1.17 GB/s => 62.5 MiB write = 52.2 ms
-        //   - For reuse prob p_hat = 0.5: payback compute = 33.8 + 52.2 / 0.5 = 138.2 ms => only ~91 tokens!
-        //   - For reuse prob p_hat = 0.05 (1-hit noise): payback = 33.8 + 1044 = 1077.8 ms => 711 tokens!
-        //   - Ski-Rental 2-hit gate: pays at most 1 extra recompute (<= 2x OPT) and rejects 100% of p_hat=0 noise!
-        double ms_per_tok = 1000.0 / 660.0;
-        double t_w_ms = (ckpt_mb / 1024.0) / 1.17 * 1000.0;
-        double min_tok_p50 = (t_ckpt_ms + t_w_ms / 0.50) / ms_per_tok;
-        double min_tok_p05 = (t_ckpt_ms + t_w_ms / 0.05) / ms_per_tok;
-        assert(min_tok_p50 < 100.0);
-        assert(min_tok_p05 > 700.0);
-        std::cout << "  PASS: Contiguity Advantage = " << advantage << "x (62.5 MiB ckpt "
-                  << t_ckpt_ms << " ms vs equiv fragmented KV " << t_equiv_kv_ms << " ms)\n";
-        std::cout << "  PASS: Exact Qwen4 NVMe Payback Depth: p=0.50 -> " << min_tok_p50
-                  << " tok; p=0.05 -> " << min_tok_p05 << " tok\n\n";
+        // Single-reuse payback gate (requires V > tau_r^SSM and ancestor KV available):
+        //   p_hat > tau_w^SSM / (V - tau_r^SSM)
+        // Copy-Keep multi-reuse generalization: E[N_reuse] > tau_w^SSM / (V - tau_r^SSM).
+        double ms_per_tok = 1000.0 / 662.9929795; // exact mean of measured 1K-8K llama-bench sweep
+        double min_tok_p50 = (t_r_ssm + t_w_ssm / 0.50) / ms_per_tok;
+        double min_tok_p05 = (t_r_ssm + t_w_ssm / 0.05) / ms_per_tok;
+        double min_tok_n3  = (t_r_ssm + t_w_ssm / 3.00) / ms_per_tok; // E[N_reuse]=3 Copy-Keep
+        assert(min_tok_p50 < 100.0 && min_tok_p05 > 700.0 && min_tok_n3 < min_tok_p50);
+        std::cout << "  PASS [PM9C1a NVMe]: Read adv = " << read_adv << "x, Round-trip adv = " << rt_adv
+                  << "x; Payback depth (p=0.50/0.05/E[N]=3): "
+                  << min_tok_p50 << " / " << min_tok_p05 << " / " << min_tok_n3 << " tok\n\n";
     }
 
     // ------------------------------------------------------------------------
-    // THEOREM 4: Three-Way HBM Partitioning (MoE Experts vs Hybrid Prefix Cache)
+    // PROPOSITION 4: Local Marginal Break-Even for MoE Weights vs. Prefix Cache HBM
     // ------------------------------------------------------------------------
     {
-        std::cout << "[Theorem 4] Three-Way MoE-Weight vs Hybrid-Prefix-Cache HBM Partitioning\n";
-        // Real RTX 5060 8GB measurements (Qwen4-35B-A3B UD-IQ2_XXS, 2026-12-04):
-        //   - Moving 13 routed MoE layers (13 * 0.238 GB = 3.09 GB) from GPU -> CPU:
-        //     decode drops from 43.84 tok/s (22.81 ms/tok) to 37.23 tok/s (26.86 ms/tok),
-        //     adding +4.05 ms/tok decode latency (+1.31 ms/tok per GB freed for KV/checkpoints!).
-        //   - Meanwhile, 1 GB of freed HBM holds either ~16 DeltaNet checkpoints OR ~95K Q8_0 KV tokens!
-        //   - For an agentic session generating G_out tokens with prefix-hit probability p_hit and hit length L_hit:
-        //     Marginal HBM value of KV beats MoE layer iff p_hit * (dL_hit/dx) * t_prefill > G_out * (dt_dec/dx).
-        double dt_dec_per_gb = (1000.0 / 37.23 - 1000.0 / 43.84) / (13.0 * 0.238); // ms/tok/GB
-        double t_prefill_ms_per_tok = 1000.0 / 660.0; // 1.515 ms/tok
-        // Break-even output length G_out* where giving 1 GB to prefix cache (saving 1500 tokens at p_hit=0.6)
-        // beats keeping ~4.2 MoE layers on GPU:
-        double prefill_saved_ms = 0.6 * 1500.0 * t_prefill_ms_per_tok; // 1363.6 ms
-        double G_out_star = prefill_saved_ms / dt_dec_per_gb;
+        std::cout << "[Proposition 4] Local Marginal Break-Even (Discrete MoE Layers vs. Prefix Cache HBM)\n";
+        // Measured RTX 5060 8GB two-point decode slope (163 input + 127 output tok, 32K configured ctx):
+        //   13 MoE layers (3.094 GB) GPU->CPU: 43.84 -> 37.23 tok/s (+4.05 ms/tok => +1.309 ms/tok/GB).
+        double d_gb = 13.0 * 0.238;
+        double dt_dec_per_gb = (1000.0 / 37.23 - 1000.0 / 43.84) / d_gb;
+        double t_pf = 1000.0 / 662.9929795; // exact mean of measured 1K-8K llama-bench sweep
+        // Scenario estimate: Delta(p_hit * L_hit) / Delta(x) = 0.6 * 1500 = 900 expected saved tokens/GB
+        double d_exp_tok_per_gb = 0.6 * 1500.0;
+        double G_out_star = (d_exp_tok_per_gb * t_pf) / dt_dec_per_gb;
         assert(dt_dec_per_gb > 1.2 && dt_dec_per_gb < 1.5);
         assert(G_out_star > 900.0 && G_out_star < 1200.0);
-        std::cout << "  PASS: Measured RTX 5060 decode penalty = +" << dt_dec_per_gb
-                  << " ms/tok per GB displaced from MoE -> KV\n";
-        std::cout << "  PASS: Break-even generation length G_out* = " << G_out_star
-                  << " tok (short agentic turns prefer KV/ckpt; long CoT >1040 tok prefers GPU MoE!)\n\n";
+        std::cout << "  PASS: Two-point RTX 5060 decode slope = +" << dt_dec_per_gb
+                  << " ms/tok/GB; scenario break-even G_out* = " << G_out_star << " tok\n\n";
     }
 
-    std::cout << "ALL 4 THEOREMS PASSED ALL HARD ASSERTIONS!\n";
+    std::cout << "ALL THEOREMS, COUNTEREXAMPLES & ASSERTIONS PASSED!\n";
     return 0;
 }

@@ -1,5 +1,5 @@
 \documentclass[10pt,twocolumn]{article}
-\usepackage[margin=0.72in]{geometry}
+\usepackage[margin=0.70in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -7,8 +7,6 @@
 \usepackage{xcolor}
 \usepackage{microtype}
 \usepackage{enumitem}
-\usepackage{algorithm}
-\usepackage{algpseudocode}
 \usepackage{caption}
 
 \hypersetup{
@@ -19,14 +17,14 @@
 }
 
 \newtheorem{theorem}{Theorem}
-\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
 \newtheorem{corollary}{Corollary}
 \newtheorem{definition}{Definition}
 
 \newcommand{\ours}{\textsc{HybridAnchor}}
 \newcommand{\ourstwo}{\textsc{AsymAnchor-2T}}
 
-\title{\Large\bf The Alignment Cliff and the Asymmetric State Law:\\Optimal Single- and Multi-Tier Prefix Caching for Hybrid Linear--Sparse LLMs}
+\title{\Large\bf The Alignment Cliff and the Asymmetric State Law:\\Coupled Single- and Multi-Tier Prefix Caching for Hybrid Linear--Sparse LLMs}
 \author{Anonymous Author(s)}
 \date{}
 
@@ -34,193 +32,239 @@
 \maketitle
 
 \begin{abstract}
-Next-generation open-weight LLMs---exemplified by \texttt{Qwen4-35B-A3B} (30 Gated DeltaNet linear-attention layers, 10 Qwen Sparse Attention layers, 256 routed MoE experts, and a 20.5B storage-resident Engram table)---break the homogeneous KV-block assumptions of existing prefix caching systems. Because interleaved recurrent layers update fixed-size states in-place, resuming a cached prefix at depth $c$ requires \emph{both} prefix-closed attention KV blocks $[1,c]$ and an explicit recurrent checkpoint at $c$, whose memory footprint is $\gamma = s_{\text{SSM}}/s_{\text{KV}} \in [200, 384]\times$ larger than a single 16-token KV block.
+Interleaved hybrid linear--sparse LLMs---exemplified by \texttt{Qwen4-35B-A3B} (30 Gated DeltaNet linear-attention layers, 10 Qwen Sparse Attention layers, 256 routed MoE experts, and a 20.5B storage-resident Engram table)---break the homogeneous KV-block assumptions of standard prefix caches. Because recurrent layers update fixed-size states in-place, resuming a cached prefix at depth $c$ requires \emph{both} prefix-closed attention KV blocks $[1,c]$ and a recurrent checkpoint at $c$, whose memory footprint is $\gamma = s_{\text{SSM}}/s_{\text{KV}} \in [200, 384]\times$ larger than a 16-token KV block.
 
-We develop a unified theory and practical caching architecture for coupled heterogeneous prefix caching across single-tier HBM and multi-tier (HBM + DRAM/NVMe) hierarchies. First, we prove a \emph{Dual Impossibility} (Theorem~1): static alignment (\texttt{vLLM --mamba-cache-mode align}) suffers an \emph{Alignment Cliff} on multi-turn chains (losing $-20.20$~pp CSR even under an omniscient HiGHS MILP oracle, and collapsing to $0.31\%$ on \texttt{Mooncake-Conv}), whereas pure turn-end checkpointing suffers \emph{Fork-Blindness} on wide-branching workloads (\texttt{chutes}), and we derive a closed-form square-root optimal anchor spacing $S^*_{\text{anc}} = \sqrt{2\lambda\gamma/(\alpha p_{\text{fork}})}$. Second, we formalize the \emph{Zero-Orphan Invariant} and prove that coupled \texttt{Radix-LRU} suffers an unbounded $\Omega(L/k)$ competitive blowup ($2{,}001\times$ OPT) while coupled \texttt{Bundle-Landlord} achieves exact $1.0\times$ on adversarial trees (Theorem~2). Third, we establish the \emph{Asymmetric Checkpoint-First Multi-Tier Law} (Theorem~3): contiguous 62.5~MiB checkpoint DMA achieves $2.23\times$ higher NVMe bandwidth per byte than fragmented 256~KB KV reads ($1.85$ vs.\ $0.83$~GB/s on Samsung PM9C1a), motivating checkpoint-first offloading combined with an exact break-even reuse probability gate $p^*_{\min}(c) = \tau_w^{\text{SSM}} / (V(c)-\tau_r^{\text{SSM}})$. Fourth, we formalize three-way HBM partitioning between MoE expert weights and hybrid prefix caches (Theorem~4), calibrated on live RTX~5060 8\,GB \texttt{Qwen4-35B-A3B} runs ($43.84$~tok/s at 32K, $36.02$~tok/s at 128K in $5.07$~GB VRAM; break-even $G^*_{\text{out}} = 1{,}042$~tokens). Across 1.26B real production block accesses (\texttt{Mooncake-Conv/Tool}, full \texttt{freeinference} 656M, full \texttt{chutes} 604M) and 20-seed True-CRN closed-loop queueing studies, \ours{} and \ourstwo{} achieve strict 12/12 dominance across all single- and two-tier configurations (up to $+15.02$~pp NetLSR on \texttt{Mooncake-Conv}, $+14.80$~pp NetLSR and $-81.2\%$ checkpoint writes on \texttt{Mooncake-Tool}, $+13.06$~pp 1-tier CSR and $-28.2\%$ 2-tier TurnP99 on \texttt{freeinference}, $+5.68$~pp NetLSR on \texttt{chutes}, and $-81.6\%$ P99 TTFT under bursty queueing).
+We develop a causal state model, theoretical analysis, and streaming caching architecture for coupled heterogeneous prefix caching across single-tier HBM and two-tier (HBM + DRAM/NVMe) hierarchies. First, we formalize the \emph{Alignment Cliff} vs.\ \emph{Fork-Blindness} trade-off (Theorem~1): static alignment forfeits unaligned prefixes (losing $-17.80$~pp mean CSR at $\beta=0$ and $-17.74$~pp at $\beta=0.05$ even under an exact causal offline HiGHS MILP oracle, and collapsing to $0.32\%$ on \texttt{Mooncake-Conv}), while pure turn-end checkpointing misses interior forks (dropping to $27.58\%$ on \texttt{freeinference} and $33.53\%$ on \texttt{chutes}). Second, we establish the Zero-Orphan property, an adversarial $1+C(L)/(kC(1))$ blowup for coupled \texttt{Radix-LRU}, and Young's $\frac{M}{M-M_{\text{OPT}}+1}$ competitive bound on fixed disjoint bundles alongside an exact counterexample showing why shared-tree Bundle-Landlord must be treated as a heuristic (Theorem~2). Third, we characterize when contiguous checkpoint-first Tier-2 offloading dominates fragmented KV eviction under round-trip I/O asymmetry ($2.23\times$ read / $1.97\times$ round-trip advantage on Samsung PM9C1a NVMe) together with an exact payback gate (Theorem~3), and formulate a local marginal break-even model for MoE weights vs.\ prefix-cache HBM (Proposition~4). Across 1.26B real production block accesses (\texttt{Mooncake-Conv/Tool}, full \texttt{freeinference} 656M, full \texttt{chutes} 604M) under strict causal checkpoint generation and per-request capacity invariants, \ours{} and \ourstwo{} outperform static alignment and blind two-tier offloading (improving 2-tier NetLSR by $+4.04$ to $+19.40$~pp while reducing Tier-2 logical writes by $27.7\%$--$82.1\%$ across all six configurations), and cut mean-of-seed P99 TTFT by up to $57.7\%$ vs.\ static alignment and logical writes by $35.3\%$--$42.4\%$ vs.\ blind two-tier LRU in 20-seed true closed-loop queueing simulations.
 \end{abstract}
 
 \section{Introduction}
-Large language model serving has rapidly transitioned from dense quadratic-attention Transformers toward \emph{interleaved hybrid linear--sparse architectures} such as \texttt{Qwen4-35B-A3B} (3:1 Gated DeltaNet + Qwen Sparse Attention), \texttt{Qwen3-Next}, \texttt{Jamba}, and \texttt{Nemotron-H}. By replacing 75\% of full-attention layers with constant-state linear recurrences, hybrid models shrink per-token KV cache growth by $4\times$ (just $20.1$~KiB/token in FP16 and $10.7$~KiB/token in Q8\_0 for \texttt{Qwen4-35B-A3B}, enabling 128K context in $5.07$~GB VRAM on an 8\,GB laptop GPU) while flattening prefill latency across long prompts.
+Open-weight LLM serving is shifting from dense quadratic-attention Transformers to \emph{interleaved hybrid linear--sparse architectures} such as \texttt{Qwen4-35B-A3B} (3:1 Gated DeltaNet + Qwen Sparse Attention), \texttt{Qwen3-Next}, \texttt{Jamba}, and \texttt{Nemotron-H}. Replacing 75\% of full-attention layers with constant-state recurrences shrinks attention KV cache growth to $20.1$~KiB/tok (FP16) or $10.7$~KiB/tok (Q8\_0) on \texttt{Qwen4-35B-A3B} while keeping prefill throughput nearly flat across long prompts.
 
-However, hybrid architectures shatter the foundational abstraction of modern prefix caching engines (\texttt{vLLM}~\cite{vllm}, \texttt{SGLang}~\cite{sglang}, \texttt{Mooncake}~\cite{mooncake}, \texttt{LMCache}):
+However, hybrid models invalidate three core assumptions of prefix caching systems (\texttt{vLLM}~\cite{vllm}, \texttt{SGLang}~\cite{sglang}, \texttt{Mooncake}~\cite{mooncake}):
 \begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{In-Place Recurrent Coupling:} Recurrent DeltaNet/Mamba layers compress history into a fixed-size state tensor ($62.5$~MiB in \texttt{Qwen4-35B-A3B}) that cannot be rolled back to arbitrary token positions. Because linear and sparse-attention layers are \emph{interleaved}, resuming prefix computation at depth $c$ requires \emph{both} all attention KV blocks $[1,c]$ \emph{and} a materialized recurrent checkpoint at exactly $c$.
-  \item \textbf{Extreme Size Asymmetry ($\gamma \in [200,384]$):} One recurrent checkpoint consumes as much HBM as $200$ FP16 (or $374$ Q8\_0) 16-token attention KV blocks.
-  \item \textbf{Multi-Tier \& Weight Contention:} On memory-constrained serving nodes, GPU HBM, host DRAM, and NVMe SSD are simultaneously contended by attention KV blocks, heavy recurrent checkpoints, routed MoE expert weights, and storage-resident n-gram embedding tables (\texttt{Engram}, 11.5--41~GB in \texttt{Qwen4-35B-A3B}).
+  \item \textbf{Causal In-Place Recurrent Coupling:} DeltaNet/Mamba layers update a fixed-size state tensor ($62.5$~MiB in \texttt{Qwen4-35B-A3B}) in-place. Because linear and attention layers alternate, resuming at prefix depth $c$ requires \emph{both} prefix-closed KV blocks $[1,c]$ \emph{and} a checkpoint at $c$. Moreover, a new checkpoint at depth $d$ can only be materialized causally during a forward pass that executes through $d$ (i.e., $d > c_{\text{hit}}$).
+  \item \textbf{Extreme Size Asymmetry ($\gamma \in [200,384]$):} One recurrent checkpoint consumes as much HBM as $200$ FP16 (or $374$ Q8\_0) 16-token KV blocks, creating severe fragmentation between fixed-stride alignment and sparse branch placement.
+  \item \textbf{Asymmetric Multi-Tier I/O \& Weight Contention:} On NVMe-backed tiers, a $62.5$~MiB checkpoint is a contiguous sequential DMA transfer ($1.85$~GB/s read on Samsung PM9C1a), whereas evicted KV blocks scatter across fragmented 256~KB extents ($0.83$~GB/s read, $2.23\times$ slower per byte). On memory-tight GPUs, prefix caches also compete with routed MoE weights for HBM.
 \end{enumerate}
 
-Existing production and academic defenses fall into two opposing failure modes. \texttt{vLLM}'s Hybrid KV Cache Manager (\texttt{--mamba-cache-mode align}) harmonizes page sizes by placing checkpoints only at fixed stride multiples $S \approx \gamma$; we show this creates a severe \emph{Alignment Cliff} where unaligned multi-turn extensions forfeit up to $S-1$ blocks per turn (collapsing \texttt{Mooncake-Conv} CSR from $4.67\%$ to $0.31\%$, and losing $-20.20$~pp CSR even under an omniscient offline MILP oracle). Conversely, unaligned turn-end checkpointing (and single-tier heuristics such as \texttt{Marconi}~\cite{marconi}) suffers \emph{Fork-Blindness} on wide-branching agent workloads (\texttt{chutes}), missing 100\% on the first interior fork of a long shared prompt. Meanwhile, recent single-tier sparse checkpointing (\texttt{Sparse-PC}~\cite{sparsepc}) and suffix-replay schemes~\cite{suffixreplay} do not address online prefix-tree eviction, coupled zero-orphan memory reclamation, or asymmetric multi-tier offloading.
+Existing approaches expose two opposing weaknesses. Static-stride alignment (modeled after \texttt{vLLM --mamba-cache-mode align}) creates an \emph{Alignment Cliff} where unaligned prefixes cannot be checkpointed at their exact boundary, losing $-17.80$~pp mean CSR even under an omniscient causal offline MILP oracle and collapsing to $0.32\%$ on \texttt{Mooncake-Conv}. Conversely, pure turn-end checkpointing suffers severe \emph{Fork-Blindness} on branching workloads, collapsing to $27.58\%$ on full \texttt{freeinference} and $33.53\%$ on full \texttt{chutes} when branch detection is isolated. Single-tier heuristics (\texttt{Marconi}~\cite{marconi}, \texttt{Sparse-PC}~\cite{sparsepc}) do not address coupled two-tier offloading, while recent hybrid tiering (\texttt{Gandalf}~\cite{gandalf}) prioritizes full-attention KV for SSD placement without formalizing the round-trip contiguity and reuse conditions where checkpoint-first vs.\ KV-first offloading invert.
 
-\paragraph{Contributions.} We make four core contributions:
+\paragraph{Contributions.}
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Exact Coupled Theory (Theorems~1--4):} We formalize the Alignment Cliff vs.\ Fork-Blindness dual impossibility and derive an EOQ square-root optimal anchor spacing $S^*_{\text{anc}}$ (Theorem~1); establish the Zero-Orphan Invariant and prove an $\Omega(L/k)$ ($2{,}001\times$) competitive blowup for coupled \texttt{Radix-LRU} vs.\ exact $1.0\times$ for \texttt{Bundle-Landlord} (Theorem~2); derive the \emph{Asymmetric Checkpoint-First Multi-Tier Law} and exact break-even reuse probability gate $p^*_{\min}(c)$ (Theorem~3); and quantify three-way MoE-vs-KV HBM partitioning (Theorem~4).
-  \item \textbf{\ours{} \& \ourstwo{} Algorithms:} We design an $O(\log N)$ streaming architecture combining ungated branch checkpoints, low-credit sparse interior anchors, global-clock Bundle-Landlord eviction, Copy-Keep write-once Tier-2 storage, stale-KV-tail draining, and payback-gated checkpoint-first offloading.
-  \item \textbf{Real \texttt{Qwen4-35B-A3B} Hardware Profiling:} Using \texttt{llama.cpp b12973} (CUDA 12.8) on an RTX~5060 8\,GB Laptop + 14~GiB RAM + Samsung PM9C1a NVMe, we measure $43.84$~tok/s decode ($3.37\times$ over naive \texttt{-ngl}), $36.02$~tok/s at 128K context in $5.07$~GB VRAM, flat hybrid prefill ($643$--$683$~tok/s from 1K--8K), $2.23\times$ NVMe contiguity advantage ($1.85$ vs.\ $0.83$~GB/s), and $+1.31$~ms/tok/GB MoE displacement cost.
-  \item \textbf{Full-Scale 1.26B-Block \& 20-Seed CRN Evaluation:} Across \texttt{Mooncake-Conv/Tool} and full \texttt{freeinference} (656M blocks) + \texttt{chutes} (604M blocks) plus 20-seed True-CRN closed-loop queueing, \ourstwo{} strictly dominates single- and two-tier baselines on CSR, NetLSR, P99 TTFT, and SSD write endurance.
+  \item \textbf{Exact Causal Coupled Theory (Theorems~1--3, Prop.~4):} We formalize the Alignment Cliff vs.\ Fork-Blindness trade-off with a continuous surrogate anchor corollary (Theorem~1); establish Zero-Orphan invariance, coupled \texttt{Radix-LRU} blowup, and Young's $\frac{M}{M-M_{\text{OPT}}+1}$ bound on disjoint bundles alongside an exact rational counterexample delineating the shared-tree boundary (Theorem~2); derive round-trip conditions and single/multi-reuse payback gates for checkpoint-first Tier-2 offloading (Theorem~3); and give a local marginal finite-difference break-even model for MoE weights vs.\ prefix cache HBM (Proposition~4).
+  \item \textbf{Causal, Invariant-Verified Streaming Architecture:} We design \ours{} (1-tier) and \ourstwo{} (2-tier) combining strictly causal three-class checkpoint placement (ungated proven branches, turn-ends, and HBM-only speculative interior anchors), global-clock Bundle-Landlord eviction, Copy-Keep Tier-2 storage, a Beta$(2,18)$ online empirical reuse estimator, durable-ancestor marginal payback gating, and stale-KV-tail draining under hard per-request capacity and prefix-closure assertions.
+  \item \textbf{Controlled 1.26B-Block Ablation, Sensitivity \& True Closed-Loop Study:} Across 1.26B production block accesses, 124 sensitivity/Pareto sweeps (DRAM vs.\ PM9C1a NVMe vs.\ high-write NVMe, $\gamma$, $S_{\text{anc}}/\gamma$, $\beta/\alpha$, $p_{\text{prior}}$), live RTX~5060 + PM9C1a device profiling, and 20-seed true closed-loop queueing with exact piecewise-NHPP arrivals, we isolate each mechanism's contribution and report both gains and workload-dependent trade-offs transparently.
 \end{itemize}
 
 \section{System Model and Cost Mechanics}
-Consider an interleaved hybrid LLM with $L_{\text{lin}}$ linear-attention (e.g., Gated DeltaNet) layers and $L_{\text{attn}}$ full/sparse-attention layers. Prompts arrive as sequences of canonical prefix blocks $(b_1,\dots,b_L)$ forming a prefix tree $\mathcal{T}$.
+Consider an interleaved hybrid LLM with linear-attention and sparse/full-attention layers serving prompts as sequences of canonical prefix blocks $(b_1,\dots,b_L)$ in a prefix tree $\mathcal{T}$.
 
 \begin{definition}[Coupled Heterogeneous Cache State]
-A two-tier cache state is $(K_1, C_1, K_2, C_2)$ where $K_m \subseteq \mathcal{T}$ are cached attention KV blocks in Tier~$m$ and $C_m \subseteq \mathcal{T}$ are cached recurrent checkpoints in Tier~$m$ ($m \in \{1,2\}$ for HBM and DRAM/NVMe). Normalizing one attention KV block to unit size ($s_{\text{KV}} = 1$), each recurrent checkpoint occupies $\gamma = s_{\text{SSM}} / s_{\text{KV}}$ units. Capacity constraints are $|K_m| + \gamma |C_m| \le M_m$.
+A two-tier cache state is $(K_1, C_1, K_2, C_2)$ where $K_m \subseteq \mathcal{T}$ are attention KV blocks and $C_m \subseteq \mathcal{T}$ are recurrent checkpoints in Tier~$m \in \{1,2\}$ (HBM and DRAM/NVMe). Normalizing one KV block to unit size ($s_{\text{KV}}=1$), each checkpoint occupies $\gamma = s_{\text{SSM}}/s_{\text{KV}}$ units, subject to $|K_m| + \gamma |C_m| \le M_m$.
 \end{definition}
 
-For \texttt{Qwen4-35B-A3B} (verified directly from \texttt{config.json}): 30 Gated DeltaNet layers (\texttt{linear\_num\_value\_heads}=32, \texttt{head\_dim}=128, FP32 state) require $s_{\text{SSM}} = 62.5$~MiB per checkpoint, while 10 Qwen Sparse Attention layers (\texttt{num\_kv\_heads}=2, \texttt{head\_dim}=256) require $20.1$~KiB/tok (FP16) or $10.7$~KiB/tok (Q8\_0). Thus for 16-token blocks, $\gamma = 200$ (FP16) and $\gamma = 374$ (Q8\_0); for 512-token blocks (\texttt{Mooncake}), $\gamma = 6$ (FP16) and $\gamma = 12$ (Q8\_0).
+For \texttt{Qwen4-35B-A3B} (from \texttt{config.json}): 30 Gated DeltaNet layers (\texttt{linear\_num\_value\_heads}=32, \texttt{head\_dim}=128, FP32 state) consume $s_{\text{SSM}} = 62.5$~MiB per checkpoint, while 10 Qwen Sparse Attention (QSA) layers (\texttt{num\_kv\_heads}=2, \texttt{head\_dim}=256) consume $20.1$~KiB/tok (FP16) or $10.7$~KiB/tok (Q8\_0). Thus 16-token blocks give $\gamma = 200$ (FP16) and $\gamma = 374$ (Q8\_0), and 512-token \texttt{Mooncake} blocks give $\gamma = 6$ (FP16) and $\gamma = 12$ (Q8\_0). Note that QSA also specifies an auxiliary sparse indexer (\texttt{indexer\_kv\_heads}=1, \texttt{indexer\_head\_dim}=128, \texttt{compress\_ratio}=4, adding $\le 1\%$ per-token bytes in compressed storage); runtime backends that cache indexer metadata alongside KV blocks slightly reduce effective $\gamma$, which we cover in our $\gamma \in \{64, 200, 384\}$ sensitivity sweep (§\ref{sec:sens}).
 
-\begin{definition}[Interleaved Hybrid Hit Law]
-Because linear and attention layers alternate, a request $(b_1,\dots,b_L)$ can resume at prefix depth $c \in \{0,\dots,L\}$ without recomputing $[1,c]$ \emph{if and only if} (i) every prefix block $b_1,\dots,b_c \in K_1 \cup K_2$ (prefix-closure), and (ii) the checkpoint at node $b_c \in C_1 \cup C_2$.
+\begin{definition}[Causal Interleaved Hybrid Hit \& Generation Law]
+A request $(b_1,\dots,b_L)$ resumes at depth $c \in \{0,\dots,L\}$ iff (i) $b_1,\dots,b_c \in K_1 \cup K_2$ (prefix-closure) and (ii) $b_c \in C_1 \cup C_2$. A new checkpoint or KV block at node $u = b_d$ can be materialized during step $t$ \emph{only if} the forward pass executes through $u$, i.e., $d > c$.
 \end{definition}
 
-Recomputing block $d$ costs $c(d) = \alpha + \beta d$ (with small $\beta/\alpha$ due to 75\% linear layers). Under Copy-Keep (write-once Tier-2) semantics, immutable KV blocks and checkpoints promoted from Tier-2 into HBM retain their Tier-2 copy, eliminating duplicate SSD re-writes. Reading a KV block from Tier-2 costs $\tau_r^{\text{KV}}$ (writing costs $\tau_w^{\text{KV}}$); reading/writing a contiguous checkpoint costs $(\tau_r^{\text{SSM}}, \tau_w^{\text{SSM}})$. Because $62.5$~MiB is a single contiguous DMA burst while evicted KV blocks scatter across 256~KB random extents, physical NVMe satisfies the \emph{Contiguity Advantage}: $\tau_r^{\text{SSM}} / \gamma < \tau_r^{\text{KV}}$.
+Recomputing block $d$ costs $c(d) = \alpha + \beta d$, with total range cost $C(a,b) = \sum_{d=a+1}^{b} c(d)$. Because our RTX~5060 profiling (§\ref{sec:hw}) shows near-flat hybrid prefill ($643$--$683$~tok/s across 1K--8K), we adopt $\beta = 0, \alpha = 1$ as our primary model (where CSR equals BHR) and verify invariance across $\beta/\alpha \in \{0, 2\times 10^{-4}, 2\times 10^{-3}\}$.
 
-\section{Theory of Coupled Heterogeneous Prefix Caching}
+\paragraph{Unified Physical Tier-2 Calibration.}
+Under Copy-Keep (write-once Tier-2) semantics, promoted objects retain their Tier-2 copy to avoid duplicate SSD writes. To ensure a single self-consistent unit system across all $\gamma$ and trace block sizes $B_{\text{tok}} \in \{16, 512\}$, we calibrate Tier-2 read/write costs directly from measured bandwidths $(B^{\text{seq}}_r, B^{\text{seq}}_w, B^{\text{rand}}_r, B^{\text{rand}}_w)$ normalized by block prefill time $t_{\text{blk}} = B_{\text{tok}}/R_{\text{pf}}$ (H100-class $R_{\text{pf}} = 6{,}600$~tok/s, $10\times$ our laptop RTX~5060):
+\begin{equation}
+  \tau^{\text{SSM}}_{r/w} = \frac{62.5\text{\,MiB} / B^{\text{seq}}_{r/w}}{t_{\text{blk}}}, \quad
+  \tau^{\text{KV}}_{r/w} = \frac{(62.5\text{\,MiB}/\gamma) / B^{\text{rand}}_{r/w}}{t_{\text{blk}}}.
+\end{equation}
+On Samsung PM9C1a NVMe ($B^{\text{seq}}_r=1.85$, $B^{\text{seq}}_w=1.17$, $B^{\text{rand}}_r=0.83$, $B^{\text{rand}}_w=0.65$~GB/s), this yields an invariant per-byte contiguity ratio $\gamma \tau^{\text{KV}}_r/\tau^{\text{SSM}}_r = 2.23\times$ and round-trip ratio $1.97\times$ for every $\gamma$ (at $B_{\text{tok}}=16, \gamma=200$: $\tau^{\text{SSM}}_r=13.61, \tau^{\text{SSM}}_w=21.52, \tau^{\text{KV}}_r=0.152, \tau^{\text{KV}}_w=0.194$ compute blocks). We additionally evaluate \texttt{Host-DRAM} ($20$~GB/s symmetric) and \texttt{HiWrite-NVMe} ($B^{\text{seq}}_w=0.45, B^{\text{rand}}_w=0.25$~GB/s).
 
-\begin{theorem}[Dual Impossibility: Alignment Cliff vs.\ Fork-Blindness \& Optimal Anchor Law]
+\section{Theory of Coupled Prefix Caching}
+
+\begin{theorem}[Alignment Cliff vs.\ Fork-Blindness]
 \label{thm:dual}
 Let $\gamma = s_{\text{SSM}}/s_{\text{KV}} \ge 2$.
 \begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{(Alignment Cliff)} For any static stride $S \ge 2$, there exists a multi-turn chain of length $L = S-1$ on which \texttt{Align($S$)} achieves $0\%$ hit rate while turn-end checkpointing achieves $1 - 1/T$. Conversely, shrinking $S < \gamma$ inflates memory per cached block by $1 + \gamma/S$, reducing the maximum cached working set under budget $M$ to at most $M / (1 + \gamma/S)$.
-  \item \textbf{(Fork-Blindness)} On a request of length $L$ followed by an interior fork at depth $b \in (0, L)$, pure turn-end checkpointing achieves $0\%$ hit rate on the first fork (recomputing $b$ blocks despite cached KV). Placing interior anchors at spacing $S_{\text{anc}}$ bounds first-fork recomputation waste to $< S_{\text{anc}}$ blocks with memory overhead at most $\gamma / S_{\text{anc}}$.
-  \item \textbf{(Square-Root Anchor Law)} Under uniform first-fork depth $b \sim \text{Uniform}[0, L]$, fork probability $p_{\text{fork}}$, per-block compute $\alpha$, and HBM shadow price $\lambda$, the expected per-block cost $J(S) = \frac{1}{2}\alpha p_{\text{fork}} S + \frac{\lambda\gamma}{S}$ is uniquely minimized at
-  \begin{equation}
-    S^*_{\text{anc}} = \sqrt{\frac{2\lambda\gamma}{\alpha p_{\text{fork}}}}.
-  \end{equation}
+  \item \textbf{(Alignment Cliff)} Starting from a cold cache with residency budget $M \ge \gamma + S - 1$, on $T$ repeated identical requests of length $L = S-1$ for any static stride $S \ge 2$, \texttt{Align($S$)} achieves $0\%$ block/request hit rate whereas turn-end checkpointing achieves $1 - 1/T$. Conversely, under a dense aligned layout that retains every $S$-block checkpoint along cached paths, choosing $S < \gamma$ inflates memory per cached KV block by $1 + \gamma/S$, bounding total cached KV blocks under budget $M$ to at most $\lfloor M/(S+\gamma)\rfloor S \le M/(1+\gamma/S)$ (note: retaining only the deepest aligned checkpoint avoids $\gamma/S$ inflation but forfeits interior fork points).
+  \item \textbf{(First-Fork Blindness)} On a request of length $L$ followed by an interior fork at depth $b \in (0,L)$ with no prior turn-end checkpoint at depth $\le b$, pure turn-end checkpointing achieves $0\%$ hit rate on the first fork. Placing interior anchors at spacing $S_{\text{anc}}$ (while those anchors and their ancestor KV remain resident) bounds first-fork recomputation waste to $< S_{\text{anc}}$ blocks.
 \end{enumerate}
 \end{theorem}
 \begin{proof}[Proof Sketch]
-(1) When $L = S-1$, $\lfloor L/S \rfloor = 0$ yields zero aligned checkpoints; when $S < \gamma$, each span of $S$ KV blocks requires $S+\gamma$ capacity, so at most $\lfloor M/(S+\gamma) \rfloor S \le M/(1+\gamma/S)$ blocks fit. (2) Turn-end only checkpoints node $L$, so any strict prefix $b < L$ has no checkpoint on the first fork; with spacing $S_{\text{anc}}$, the deepest anchor $\le b$ is $\lfloor b/S_{\text{anc}}\rfloor S_{\text{anc}} > b - S_{\text{anc}}$. (3) $J(S)$ is strictly convex on $S>0$ ($J''(S) = 2\lambda\gamma/S^3 > 0$); setting $J'(S) = \frac{1}{2}\alpha p_{\text{fork}} - \lambda\gamma/S^2 = 0$ yields $S^*_{\text{anc}}$.
+(1) Since $\lfloor (S-1)/S\rfloor = 0$, \texttt{Align($S$)} places zero checkpoints while turn-end caches depth $S-1$ on request~1 and hits all remaining $T-1$ requests. Under dense retention of every $S$-aligned span, each span consumes $S+\gamma$ capacity. (2) With no checkpoint in $[1,b]$, turn-end must recompute $[1,b]$; with resident anchors at multiples of $S_{\text{anc}}$, the deepest anchor $\le b$ is $\lfloor b/S_{\text{anc}}\rfloor S_{\text{anc}} > b - S_{\text{anc}}$.
 \end{proof}
 
-\begin{theorem}[Zero-Orphan Invariant \& Coupled Competitive Bounds]
+\begin{corollary}[Continuous Surrogate Anchor Spacing]
+\label{cor:eoq}
+Under a continuous surrogate objective per cached block with uniform interior fork residual $S/2$ (discrete average $(S-1)/2$ per full interval, neglecting finite tail truncation), fork probability $p_{\text{fork}} > 0$, linear recompute cost $\alpha > 0$, and per-block normalized HBM shadow price $\lambda > 0$ (absorbing path length $L$ into the per-block rate), $J(S) = \frac{1}{2}\alpha p_{\text{fork}} S + \frac{\lambda\gamma}{S}$ is uniquely minimized at $S^*_{\text{anc}} = \sqrt{2\lambda\gamma/(\alpha p_{\text{fork}})}$.
+\end{corollary}
+Corollary~\ref{cor:eoq} echoes the square-root scaling noted for 1D uniform forks in \texttt{Sparse-PC}~\cite{sparsepc}, but unlike \texttt{Sparse-PC}'s static offline placement, we treat $S^*_{\text{anc}}$ strictly as qualitative motivation for $\sqrt{\gamma}$-to-linear scaling; our online anchor spacing $S_{\text{anc}} = 1.5\gamma$ is selected \emph{empirically} via sensitivity sweeps (§\ref{sec:sens}).
+
+\begin{theorem}[Zero-Orphan Property, Coupled \texttt{Radix-LRU} Blowup \& Disjoint-Bundle Landlord]
 \label{thm:orphan}
-In any single-tier cache state $(K, C)$ under the Interleaved Hybrid Hit Law:
+In any single-tier cache state $(K, C)$ under Definition~2 (where ``descendant'' includes a node itself):
 \begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{(Zero-Orphan Optimality)} Any KV block $u \in K$ with no descendant in $C$ contributes zero hit value; removing all orphan KV blocks strictly preserves or increases achievable future hits while freeing HBM.
-  \item \textbf{(Coupled \texttt{Radix-LRU} Blowup)} For any $L > \gamma$ and $k \ge 2$, on a recurring trunk of length $L$ interleaved with $k$ fresh 1-block turns under capacity $M = (\gamma+L)+(k-1)(\gamma+1)$, coupled \texttt{Radix-LRU} suffers steady-state competitive ratio $(L+k)/k$ (e.g., $2{,}001\times$ for $L=4{,}000, k=2$).
-  \item \textbf{(Bundle-Landlord Optimality)} Assigning each leaf checkpoint $c$ and its exclusively owned KV suffix $\Delta(c)$ atomic bundle weight $w(c) = \gamma + \Delta(c)$ and replacement credit $r(c) = \text{comp}(c_{\text{parent}}, c)$, Young's Landlord eviction achieves a cost- and $\gamma$-independent competitive bound $\frac{M}{M - M_{\text{OPT}} + w_{\max}}$ and exact $1.0\times$ OPT on the adversarial tree above.
+  \item \textbf{(Zero-Orphan Current-State Invariance)} Any KV block $u \in K$ with no descendant in $C$ contributes zero achievable hit depth to the current state. Removing all orphan KV blocks preserves current hit depth while freeing HBM (and is verified exact across all 30 causal offline MILP trajectories in §\ref{sec:milp}).
+  \item \textbf{(Coupled \texttt{Radix-LRU} Blowup)} Under forced admission with disjoint bundles, one recurring trunk $P$ of length $L > \gamma$, and $k \ge 2$ fresh 1-block turns per round at capacity $M = (\gamma+L)+(k-1)(\gamma+1)$, coupled \texttt{Radix-LRU} incurs steady-state competitive ratio $1 + C(L)/(k C(1))$ (reducing to $(L+k)/k = 2{,}001\times$ when $\beta=0$ and $9{,}999\times$ when $\beta=0.002$ for $L=4{,}000, k=2$).
+  \item \textbf{(Exact Disjoint-Bundle Competitive Bound \& Shared-Tree Boundary)} Over fixed, mutually disjoint, additive-cost integer bundles with sizes $s(b) \in \mathbb{Z}_{\ge 1}$ and capacities $M \ge M_{\text{OPT}} \ge \max_b s(b)$, Young's Landlord~\cite{young2002} achieves competitive ratio at most $\frac{M}{M - M_{\text{OPT}} + 1}$ via the exact two-term potential $\Phi = (M_{\text{OPT}}-1)\sum_{b\in L}\text{cred}(b) + M\sum_{b\in\text{OPT}}(r(b)-\text{cred}(b))$. Without resource augmentation ($M = M_{\text{OPT}}$), Landlord does \emph{not} achieve $1.0\times$: for $\gamma=2, L=3, k=2, M=M_{\text{OPT}}=8$ (long bundle size $5$, cost $3$; fresh short bundles size $3$, cost $1$), exact rational simulation yields steady-state ratio $5/2 = 2.50\times \le 8.0\times$. On general \emph{shared} prefix trees, bundle sizes and miss costs become state-dependent, so we deploy shared-tree Bundle-Landlord as a Landlord-inspired heuristic rather than a guaranteed competitive algorithm.
 \end{enumerate}
 \end{theorem}
 \begin{proof}[Proof Sketch]
-(1) Immediate from the Interleaved Hybrid Hit Law: a hit at $c$ only reads ancestors of $c$. (2) On the adversarial tree, OPT retains the trunk $P$ (cost $k$/round); after accessing $P$, the $k$-th fresh turn overflows $M$ and \texttt{Radix-LRU} evicts the oldest item $P$, paying $L+k$/round. (3) Under Bundle-Landlord, $P$'s credit-per-byte $L/(\gamma+L) \gg 1/(\gamma+1)$ strictly protects $P$ from eviction by short turns; the general bound follows by applying Young's potential $\Phi = \sum_{c \in C_{\text{OPT}}} (r(c) - \text{credit}(c))$ over coupled bundles.
+(1) Immediate from Definition~2. (2) OPT retains $P$ (paying $kC(1)$/round); after accessing $P$, the $k$-th fresh turn overflows $M$ and \texttt{Radix-LRU} evicts $P$, paying $C(L)+kC(1)$/round. (3) Before inserting missed bundle $f \in \text{OPT} \setminus L$ into $L$, $\sum_{b\in L} s(b) \ge M - s(f) + 1$ while $\sum_{b\in L\cap\text{OPT}} s(b) \le M_{\text{OPT}} - s(f)$. For every decrement step $\Delta > 0$,
+\begin{align*}
+\Delta\Phi &= \Delta\!\left[M\!\sum_{b\in L\cap\text{OPT}}\!s(b) - (M_{\text{OPT}}-1)\!\sum_{b\in L}\!s(b)\right] \\
+&\le -\Delta\big(s(f)-1\big)(M - M_{\text{OPT}} + 1) \le 0.
+\end{align*}
+Inserting $f$ into $L$ decreases $\Phi$ by $(M-M_{\text{OPT}}+1)r(f)$ while OPT loading $f$ increases $\Phi$ by at most $M r(f)$, giving competitive ratio $\frac{M}{M-M_{\text{OPT}}+1}$. In the $\gamma=2, L=3, k=2, M=8$ counterexample, after $P$ hits (credit $3$), evicting a short bundle deducts $5/3$ from $P$ leaving credit $4/3$ and density $4/15 < 1/3$, so the next eviction drops $P$ (cost $5$ vs.\ OPT $2$, ratio $2.50\times$). Note that on the $L=4{,}000, k=2$ instance specifically, $P$'s density $4000/4200 \gg 1/201$ yields $1.00\times$ on that instance alone.
 \end{proof}
 
-\begin{theorem}[Asymmetric Checkpoint-First Multi-Tier Law \& Payback Gate]
+\begin{theorem}[Asymmetric Checkpoint-First Action Law \& Payback Gate]
 \label{thm:asym}
-Under the NVMe Contiguity Advantage $\tau_r^{\text{SSM}}/\gamma < \tau_r^{\text{KV}}$:
+Compare two single eviction actions that each free $\gamma$ units of HBM to Tier-2 while preserving retrievability:
 \begin{enumerate}[leftmargin=*,nosep]
-  \item \textbf{(Checkpoint-First Dominance)} Evicting a cold checkpoint $c$ from HBM to Tier-2 while keeping its KV trunk in HBM frees $\gamma$ HBM units at total round-trip I/O $\tau_r^{\text{SSM}} + \tau_w^{\text{SSM}}$, beating the eviction of $\gamma$ fragmented KV blocks by a factor of $\frac{\gamma(\tau_r^{\text{KV}}+\tau_w^{\text{KV}})}{\tau_r^{\text{SSM}}+\tau_w^{\text{SSM}}} > 1$ ($2.23\times$ read advantage on Samsung PM9C1a).
-  \item \textbf{(Exact Payback Probability Gate)} Admitting an evicted checkpoint $c$ with compute value $V(c)$ and reuse probability $\hat{p}(c)$ to Tier-2 is strictly net-positive iff
-  \begin{align}
-    &\hat{p}(c)\big(V(c) - \tau_r^{\text{SSM}}\big) > \tau_w^{\text{SSM}} \nonumber\\
-    &\iff \hat{p}(c) > p^*_{\min}(c) \triangleq \frac{\tau_w^{\text{SSM}}}{V(c) - \tau_r^{\text{SSM}}}.
-  \end{align}
+  \item \textbf{(Round-Trip Action Dominance)} Read contiguity ($\tau_r^{\text{SSM}}/\gamma < \tau_r^{\text{KV}}$) alone does \emph{not} imply round-trip dominance (counterexample: $\gamma=2, \tau_r^{\text{SSM}}=1, \tau_r^{\text{KV}}=1, \tau_w^{\text{SSM}}=100, \tau_w^{\text{KV}}=1$ gives $101 > 4$). When the \emph{round-trip inequality} $\tau_r^{\text{SSM}} + \tau_w^{\text{SSM}} < \gamma(\tau_r^{\text{KV}} + \tau_w^{\text{KV}})$ holds, offloading one cold checkpoint $c$ while keeping its KV trunk in HBM incurs strictly less round-trip I/O than offloading $\gamma$ fragmented KV blocks by factor $\frac{\gamma(\tau_r^{\text{KV}}+\tau_w^{\text{KV}})}{\tau_r^{\text{SSM}}+\tau_w^{\text{SSM}}} > 1$ ($1.97\times$ on Samsung PM9C1a).
+  \item \textbf{(Payback Admission Gate)} Given marginal compute value $V(c) > \tau_r^{\text{SSM}}$ relative to the nearest retrievable ancestor checkpoint (assuming ancestor KV $[1,c]$ remains retrievable), admitting $c$ to Tier-2 has strictly positive expected net gain under at most one future reuse iff
+  \begin{equation}
+    \hat{p}(c) > p^*_{\min}(c) \triangleq \frac{\tau_w^{\text{SSM}}}{V(c) - \tau_r^{\text{SSM}}},
+  \end{equation}
+  and under Copy-Keep multi-reuse with expected hits $\mathbb{E}[N_{\text{reuse}}(c)]$ iff $\mathbb{E}[N_{\text{reuse}}(c)] > p^*_{\min}(c)$.
 \end{enumerate}
 \end{theorem}
 
-\begin{theorem}[Three-Way MoE-Weight vs.\ Hybrid-Prefix-Cache HBM Partitioning]
-\label{thm:threeway}
-On MoE models with routed experts offloaded between HBM and host DRAM, reallocating $x$~GB of HBM from routed MoE layers to hybrid prefix caching increases per-token decode latency by $\kappa_{\text{dec}} x$ while saving expected prefill time $p_{\text{hit}} \cdot \Delta L(x) \cdot t_{\text{pf}}$. Reallocating the marginal GB to prefix caching reduces total request latency iff output generation length satisfies
+\begin{proposition}[Local Marginal Break-Even: MoE Weights vs.\ Prefix Cache HBM]
+\label{prop:threeway}
+On MoE models with discrete routed expert layers offloaded between HBM and DRAM, displacing $\Delta x$~GB of routed experts to expand hybrid prefix cache increases decode latency by $\kappa_{\text{dec}} \approx \Delta t_{\text{dec}}/\Delta x$ per generated token while changing expected saved prefill time by $\frac{\Delta(p_{\text{hit}}(x)\cdot L_{\text{hit}}(x))}{\Delta x}\cdot t_{\text{pf}}$ per request. Locally, reallocating $\Delta x$ to prefix cache lowers total request latency iff output generation length satisfies
 \begin{equation}
-  G_{\text{out}} < G^*_{\text{out}} \triangleq \frac{p_{\text{hit}} \cdot (\mathrm{d}L/\mathrm{d}x) \cdot t_{\text{pf}}}{\kappa_{\text{dec}}}.
+  G_{\text{out}} < G^*_{\text{out}} \triangleq \frac{\big(\Delta(p_{\text{hit}} L_{\text{hit}})/\Delta x\big) \cdot t_{\text{pf}}}{\kappa_{\text{dec}}}.
 \end{equation}
-\end{theorem}
+\end{proposition}
 
 \section{The \ours{} and \ourstwo{} Architecture}
-Building directly on Theorems~1--3, our streaming cache manager operates in $O(\log N)$ amortized time and $O(M_1 + M_2)$ bounded memory:
+Our streaming manager (\texttt{hybrid\_full\_benchmark.cpp}) maintains $O(M_1+M_2)$ bounded memory via immediate node recycling and periodic lazy-heap compaction, executing $O(L)$ prefix path traversal per request plus $O(\log N)$ heap operations per admitted or evicted object:
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{Three-Class Checkpoint Placement (\ours{}):} Every request admits (i) \emph{ungated proven branch points} detected via a fixed-size 262K-entry FIFO ghost ring (zero saturation across 1.26B blocks), (ii) \emph{exact turn-end checkpoints}, and (iii) \emph{low-credit sparse interior anchors} at stride $S_{\text{anc}} = 1.5\gamma$ strictly on long unbranched spans ($L > 2.25\gamma$). Proven branches receive $2.0\times$ initial Landlord credit, turn-ends $1.0\times$, and speculative interior anchors $0.7\times$ so unused anchors are the first to evict.
-  \item \textbf{Global-Clock Bundle-Landlord:} Rather than scanning all checkpoints on eviction, we maintain a monotone global clock $C_{\text{clk}}$ and push deadline $C_{\text{clk}} + \text{credit}/(\gamma + \Delta)$ into a versioned lazy min-heap (compacted whenever stale entries exceed $256\text{K}$), coupled with upward orphan-KV chain reclamation.
-  \item \textbf{Asymmetric Stale-Tail-Draining 2-Tier (\ourstwo{}):} When HBM fills, cold checkpoints offload to Tier-2 \emph{before} their KV trunks, gated by Theorem~3(b) (admit iff proven reuse $\text{seen}\ge 2$ with $V > \tau_r+\tau_w$, OR deep enough that $p^*_{\min}(c) \le p_{\text{prior}} = 0.005$). To prevent stale T2-only KV tails from clogging HBM on long-prompt traces ($L \gg \gamma$), if the oldest HBM KV leaf whose checkpoint is already in Tier-2 is strictly older than the coldest HBM checkpoint, \ourstwo{} drains that stale KV tail to Tier-2 while preserving prefix-closure for all live Tier-2 checkpoints.
+  \item \textbf{Strictly Causal Three-Class Placement (\ours{}):} After resuming at depth $c_{\text{hit}}$, new checkpoints are considered \emph{exclusively} at depths $d > c_{\text{hit}}$: (i) ungated proven branch points detected by a fixed 262K-entry FIFO ghost ring (zero saturation across 1.26B blocks), (ii) turn-end checkpoints at $L$, and (iii) low-credit ($0.7\times$) speculative interior anchors at spacing $S_{\text{anc}} = 1.5\gamma$ on long unbranched spans. An admission feasibility guard trims speculative anchors first so an active path never exceeds $M_1$, and temporary execution pins are released before finalizing each request so hard capacity invariants ($|K_m|+\gamma|C_m|\le M_m$) hold on every request.
+  \item \textbf{Global-Clock Bundle-Landlord:} Versioned min-heaps track deadline $C_{\text{clk}} + \text{credit}/(\gamma+\Delta(c))$, paired with upward orphan-KV reclamation.
+  \item \textbf{Durable-Ancestor Payback Gate \& Stale-Tail Drain (\ourstwo{}):} Before advancing $C_{\text{clk}}$, \ourstwo{} performs a \emph{read-only peek} comparing the oldest HBM KV leaf whose checkpoint is already in Tier-2 against the coldest HBM checkpoint; if the KV tail is strictly older, it drains that tail without mutating Landlord credits. When a checkpoint $c$ is selected, its marginal payback value $V(c) = C(a_{\text{dur}}, d)$ is measured from its nearest durable ancestor checkpoint $a_{\text{dur}}$ (in Tier-2 or non-anchor HBM). Speculative interior anchors offload to Tier-2 \emph{only} if proven by an actual hit ($\text{hits}\ge 1$); branch and turn-end checkpoints offload iff proven reuse ($\text{seen}\ge 2$ or $\text{hits}\ge 1$) with $V(c) > \tau_r^{\text{SSM}}+\tau_w^{\text{SSM}}$, or $p^*_{\min}(c) \le \hat{p}_{\text{cold}}$, where $\hat{p}_{\text{cold}} = \text{clip}\big((h_{\text{ev}}+2)/(n_{\text{ev}}+20), 0.005, 0.15\big)$ is a Beta$(2,18)$ online empirical reuse estimator.
 \end{itemize}
 
 \section{Evaluation}
 
-\subsection{Theorem Verification, Exact HiGHS MILP, and Stride Sweep}
-Our independent C++20 verifier (\texttt{src/verify\_theorems.cpp}) passes all hard assertions for Theorems~1--4: EOQ anchor optimality, the $2{,}001.00\times$ vs.\ $1.00\times$ adversarial competitive gap, $2.23\times$ Samsung PM9C1a NVMe contiguity advantage, and RTX~5060 break-even $G^*_{\text{out}} = 1{,}041.8$~tokens.
+\subsection{Formal Verifier, Exact Causal MILP \& Stride Sweep}
+\label{sec:milp}
+Our C++20 verifier (\texttt{src/verify\_theorems.cpp}) passes all assertions for Theorems~1--3, Proposition~4, and both boundary counterexamples (exact rational $5/2=2.50\times$ Landlord ratio at $M=M_{\text{OPT}}=8$, and the Theorem~3(1) round-trip failure $101 > 4$).
 
-Figure~\ref{fig:fig1}(b) shows exact global-optimal solutions from our \texttt{HiGHS} coupled MILP (\texttt{scripts/exact\_milp\_verify.py}) across 30 random multi-turn/branching trees ($M=14, \gamma=4$): even with omniscient offline eviction, static alignment (\texttt{OPT\_Align}) achieves only $45.05\%$ mean CSR vs.\ $65.25\%$ for \texttt{OPT\_Coupled}---an unavoidable \textbf{$-20.20$~pp Price of Alignment} (up to $-33.81$~pp on individual traces). Figure~\ref{fig:fig1}(a) confirms the dual impossibility on real 16-token production slices (\texttt{freeinference} vs.\ \texttt{chutes}, $\gamma=200$): \texttt{vLLM-Align} traces two misaligned inverted-U curves peaking at $S=200$ ($59.08\%$) on \texttt{chutes} and $S=600$ ($70.66\%$) on \texttt{freeinference}, whereas \ours{}-APL strictly beats both curves simultaneously.
+In \texttt{scripts/exact\_milp\_verify.py}, we enforce exact causal generation $y_{t,u} \le y_{t-1,u} + \sum_{k < d(u)} h_{t,k}$ (and analogously for $x_{t,u}$) at $0.0$ MIP gap (passing the $[a,b],[a,b],[a,c]$ unit test at exact $2/6$ saved). Across 30 random multi-turn/branching traces ($M=14, \gamma=4$; Figure~\ref{fig:fig1}b), static alignment (\texttt{OPT\_Align}) loses \textbf{$-17.80$~pp} mean CSR at $\beta=0$ ($63.07\% \to 45.27\%$, max $-31.03$~pp) and \textbf{$-17.74$~pp} at $\beta=0.05$ ($60.72\% \to 42.98\%$, max $-30.71$~pp), while enforcing Zero-Orphan constraints yields identical optimal objectives on all 30 traces (max diff $< 2\times 10^{-13}$).
+
+Figure~\ref{fig:fig1}(a) evaluates \texttt{Align-Fixed($S$)} (with feasible-prefix admission), \texttt{Turn-End-Only}, and \ours{}-APL on the \emph{exact same} 15K slices of \texttt{freeinference} and \texttt{chutes} ($\gamma=200, \beta=0$): \texttt{Align-Fixed} peaks at misaligned strides ($S=600$: $76.63\%$ on \texttt{freeinference}; $S=200$: $53.45\%$ on \texttt{chutes}), pure \texttt{Turn-End-Only} collapses to $36.60\%$ / $27.23\%$ due to Fork-Blindness, and \ours{}-APL beats every static stride on both traces simultaneously ($78.65\%$ / $54.60\%$).
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig1_alignment_cliff_milp.pdf}
-  \caption{(a) Alignment Cliff vs.\ Fork-Blindness stride sweep on \texttt{freeinference} and \texttt{chutes} ($\gamma=200$, $M_1=32{,}768$): no static stride matches \ours{}-APL across both regimes. (b) Exact HiGHS offline MILP confirms a $-20.20$~pp Price of Alignment; Theorem~2 adversarial tree confirms $2{,}001\times$ blowup of coupled \texttt{Radix-LRU} vs.\ exact $1.00\times$ for Bundle-Landlord.}
+  \caption{(a) Identical-slice 15K stride sweep ($\gamma=200, M_1=32{,}768, \beta=0$): all reference lines are computed on the exact same 15K slices. \texttt{Turn-End-Only} suffers severe Fork-Blindness while \ours{}-APL beats all static strides on both traces. (b) Exact causal HiGHS MILP (0.0 MIP gap, 30 traces) confirms a $-17.80$~pp ($\beta=0$) / $-17.74$~pp ($\beta=0.05$) Price of Alignment.}
   \label{fig:fig1}
 \end{figure*}
 
-\subsection{Full 4-Trace Production Benchmark (1.26B Real Blocks)}
-We evaluate all 8 policies across \texttt{Mooncake-Conv} (12K reqs, 288K 512-tok blocks), \texttt{Mooncake-Tool} (23.6K reqs, 410K blocks), full \texttt{freeinference} (327.5K reqs, \textbf{656.2M} 16-tok blocks), and full \texttt{chutes} (\textbf{604M+} 16-tok blocks) using exact \texttt{Qwen4-35B-A3B} $\gamma$ ratios.
+\subsection{Full 1.26B-Block Production Benchmark \& Controlled Ablation}
+We evaluate 11 policies on the identical invariant-checked streaming state machine across 1,260,580,549 unique production block accesses: \texttt{Mooncake-Conv} (12,031 reqs, 288.5K 512-tok blocks), \texttt{Mooncake-Tool} (23,608 reqs, 409.6K blocks), full \texttt{freeinference} (327,548 reqs, 656.2M 16-tok blocks), and full \texttt{chutes} (515,817 reqs, 603.6M blocks), calibrated to PM9C1a NVMe at $\beta=0$. All proxies are named explicitly (\texttt{Align-Fixed}, \texttt{Sparse-Stride}, hit-refreshed \texttt{Marconi-Proxy}, and single-tier \texttt{Pure-KV-1T} reference).
 
 \begin{table*}[t]
 \centering
-\caption{Full 4-Trace Production Benchmark (1.26B Blocks, Exact \texttt{Qwen4-35B-A3B} $\gamma$). Best 1-Tier and 2-Tier values bolded.}
+\caption{Full 4-Trace Production Benchmark \& Controlled Ablation (1.26B Blocks, $\beta=0$, PM9C1a $2.23\times$ Calibration, All Causal \& Capacity Invariants Verified). Best 1-Tier and 2-Tier NetLSR values bolded; LogWr~$\Delta$ reports total logical writes ($\text{KV} + \gamma\cdot\text{Ckpt}$) of \ourstwo{} vs.\ \texttt{2T-Naive}.}
 \label{tab:main}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.2pt}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lccccccc@{}}
+\begin{tabular}{@{}lccccccccc@{}}
 \toprule
-\textbf{Trace / Setting} & \textbf{\texttt{vLLM-Align}} & \textbf{\texttt{Sparse-PC}} & \textbf{\texttt{Turn-LRU}} & \textbf{\ours{} (1T)} & \textbf{\texttt{2T-Naive}} & \textbf{\ourstwo{}} & \textbf{2T $\Delta$NetLSR} \\
- & CSR (\%) & CSR (\%) & CSR (\%) & CSR (\%) & CSR / NetLSR (\%) & CSR / NetLSR (\%) & (pp) \\
+\textbf{Trace / Setting} & \textbf{\texttt{Align-Fixed}} & \textbf{\texttt{Turn-End}} & \textbf{\texttt{+Branch}} & \textbf{\texttt{Marconi-Pxy}} & \textbf{\ours{}} & \textbf{\texttt{2T-Naive}} & \textbf{\texttt{2T+Gate}} & \textbf{\ourstwo{}} & \textbf{LogWr $\Delta$} \\
+ & 1T CSR & 1T CSR & 1T CSR & 1T CSR & 1T CSR & CSR / NetLSR & CSR / NetLSR & CSR / NetLSR & vs.\ Naive \\
 \midrule
-\texttt{Mooncake-Conv} ($\gamma=6$) & 0.31 & 0.41 & 4.26 & \textbf{4.65} & 9.89 / -10.37 & \textbf{15.49 / +3.02} & \textbf{+13.39} \\
-\texttt{Mooncake-Conv} ($\gamma=12$) & 0.31 & 0.54 & 4.15 & \textbf{4.58} & 8.52 / -11.49 & \textbf{14.72 / +3.53} & \textbf{+15.02} \\
-\texttt{Mooncake-Tool} ($\gamma=6$) & 26.39 & 29.55 & 32.93 & \textbf{33.25} & 36.48 / 19.54 & \textbf{41.33 / 32.69} & \textbf{+13.15} \\
-\texttt{Mooncake-Tool} ($\gamma=12$) & 26.46 & 26.21 & 32.81 & \textbf{33.24} & 34.66 / 18.12 & \textbf{40.70 / 32.92} & \textbf{+14.80} \\
-\texttt{freeinference} 656M ($\gamma=200$) & 57.58 & 63.14 & 67.89 & \textbf{70.64} & 89.77 / 88.47 & \textbf{90.95 / 90.05} & \textbf{+1.58} \\
-\texttt{chutes} 604M ($\gamma=200$) & 55.19 & 55.59 & 55.06 & \textbf{60.18} & 61.04 / 59.07 & \textbf{67.06 / 64.75} & \textbf{+5.68} \\
+\texttt{Mooncake-Conv} ($\gamma=6$)  & 0.32 & 0.03 & 4.51 & 4.79 & \textbf{4.97} & 10.45 / -11.25 & 16.91 / \textbf{+9.27}  & 16.43 / +8.16 & \textbf{-71.1\%} \\
+\texttt{Mooncake-Conv} ($\gamma=12$) & 0.32 & 0.02 & 4.40 & 4.69 & \textbf{4.91} &  8.97 /  -4.02 & 15.96 / \textbf{+11.62} & 15.44 / +10.76 & \textbf{-72.7\%} \\
+\texttt{Mooncake-Tool} ($\gamma=6$)  & 27.21 & 0.09 & 34.03 & 31.78 & \textbf{34.42} & 37.68 / 20.60 & 41.33 / 33.82 & 42.92 / \textbf{37.68} & \textbf{-79.5\%} \\
+\texttt{Mooncake-Tool} ($\gamma=12$) & 27.28 & 0.07 & 33.90 & 31.20 & \textbf{34.34} & 35.86 / 24.82 & 39.43 / 34.42 & 42.20 / \textbf{39.23} & \textbf{-82.1\%} \\
+\texttt{freeinference} 656M ($\gamma=200$) & 64.07 & 27.58 & 70.07 & \textbf{73.00} & 72.72 & 88.85 / 82.85 & 89.59 / 83.72 & 90.65 / \textbf{86.89} & \textbf{-55.6\%} \\
+\texttt{chutes} 604M ($\gamma=200$)        & 57.77 & 33.53 & 57.83 & 49.82 & \textbf{63.25} & 64.50 / 56.26 & 64.35 / 54.17 & 68.57 / \textbf{61.85} & \textbf{-27.7\%} \\
 \bottomrule
 \end{tabular}%
 }
 \end{table*}
 
-Table~\ref{tab:main} and Figure~\ref{fig:fig2} summarize the full 1.26B-block results. On single-tier HBM, \ours{}-APL strictly dominates \texttt{vLLM-Align}, \texttt{Sparse-PC}, \texttt{Turn-LRU}, and \texttt{Marconi-Score} on all $6/6$ configurations (up to $+13.06$~pp CSR over \texttt{vLLM-Align} on full \texttt{freeinference} 656M and $+4.99$~pp on full \texttt{chutes} 604M). On two-tier hierarchies, \ourstwo{} achieves $6/6$ strict dominance on both CSR and NetLSR: it eliminates the negative-NetLSR collapse of blind 2-tier offloading on \texttt{Mooncake-Conv} ($-11.49\% \to +3.53\%$, $+15.02$~pp), gains $+14.80$~pp NetLSR on \texttt{Mooncake-Tool} ($\gamma=12$) while cutting checkpoint writes by $81.2\%$ and KV writes by $74.0\%$, cuts TurnP99 by $-28.2\%$ ($24{,}698 \to 17{,}740$) on full \texttt{freeinference} 656M ($90.05\%$ NetLSR), and boosts full \texttt{chutes} 604M by $+6.02$~pp CSR / $+5.68$~pp NetLSR (even exceeding the single-tier Pure-KV ceiling of $66.95\%$).
+Table~\ref{tab:main} and Figure~\ref{fig:fig2} reveal clear, causally attributable mechanisms:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{1-Tier Controlled Attribution:} Isolating pure \texttt{Turn-End-Only} exposes severe Fork-Blindness ($0.03\%$--$33.53\%$). Adding ungated branch detection (\texttt{+Branch}) recovers $+4.48$ to $+42.49$~pp. Adding speculative anchors under LRU (\texttt{+Branch+Anchor}, not shown in Table~\ref{tab:main} for space) \emph{hurts} \texttt{freeinference} ($70.07\% \to 64.75\%$) because speculative anchors evict branches, whereas pairing anchors with Bundle-Landlord (\ours{}-APL) recovers to $72.72\%$ ($+8.65$~pp over \texttt{Align-Fixed}) and leads all 1-tier policies on 5/6 configs (including $+5.48$~pp over \texttt{Align-Fixed} and $+13.43$~pp over \texttt{Marconi-Proxy} on \texttt{chutes}). On 1-tier \texttt{freeinference}, hit-refreshed \texttt{Marconi-Proxy} edges \ours{}-APL by $+0.28$~pp ($73.00\%$ vs.\ $72.72\%$) because \texttt{freeinference} is predominantly multi-turn with sparse interior forks, where speculative anchors pay slight HBM overhead; however, \texttt{Marconi-Proxy} drops to $49.82\%$ on wide-branching \texttt{chutes}.
+  \item \textbf{2-Tier Controlled Attribution:} Across all 6/6 configurations, \ourstwo{} beats \texttt{2T-Naive} on \emph{every} metric: $+19.40$/$+14.79$~pp NetLSR on \texttt{Mooncake-Conv} (eliminating negative NetLSR), $+17.08$/$+14.41$~pp on \texttt{Mooncake-Tool}, $+4.04$~pp on \texttt{freeinference} 656M (cutting 1-in-64 sampled simulated request cost \texttt{TurnP99}, which excludes async writes, by $-30.2\%$ from $3{,}577$ to $2{,}496$), and $+5.59$~pp on \texttt{chutes} 604M---while reducing total normalized Tier-2 logical writes ($\text{KV} + \gamma\cdot\text{Ckpt}$) by \textbf{$27.7\%$--$82.1\%$} (checkpoint writes by $59.1\%$--$89.3\%$; note these are logical bytes written, not physical NAND write amplification). Comparing \texttt{2T+Gate} vs.\ \ourstwo{} cleanly isolates each mechanism: on ultra-low-reuse \texttt{Mooncake-Conv}, the payback gate alone drives the rescue (\texttt{2T+Gate} leads \ourstwo{} by $0.85$--$1.12$~pp because anchors are unnecessary without branching), whereas on agentic/long traces (\texttt{Mooncake-Tool}, \texttt{freeinference}, \texttt{chutes}), checkpoint-first offloading, anchors, and stale-tail draining add $+3.17$ to $+7.68$~pp NetLSR beyond gating alone!
+\end{itemize}
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig2_full_4trace_results.pdf}
-  \caption{Full 4-trace production evaluation (1.26B blocks): (a) NetLSR across single- and two-tier policies; (b) Tier-2 SSD write amplification relative to \texttt{2T-Naive} (100\%).}
+  \caption{Full 4-trace production evaluation (1.26B blocks, $\beta=0$, PM9C1a NVMe calibration): (a) NetLSR across 1-tier and 2-tier policies; (b) Normalized Tier-2 logical bytes written ($\text{KV} + \gamma\cdot\text{Ckpt}$) relative to \texttt{2T-Naive} (100\%).}
   \label{fig:fig2}
 \end{figure*}
 
-\subsection{Real \texttt{Qwen4-35B-A3B} Hardware Profiling (RTX 5060 8\,GB + Samsung PM9C1a NVMe)}
-We benchmarked \texttt{Qwen4-35B-A3B} (\texttt{UD-IQ2\_XXS} + \texttt{Engram IQ4\_NL}, \texttt{llama.cpp b12973 CUDA 12.8}) on an NVIDIA RTX~5060 Laptop GPU (8\,GB VRAM, GB206), Intel i7-14650HX, 14~GiB usable RAM, and a Samsung PM9C1a PCIe Gen4 NVMe SSD:
+\subsection{Runtime \& Device Profiling (RTX 5060 8\,GB + PM9C1a NVMe)}
+\label{sec:hw}
+To ground our cost model on physical hardware (scoping this strictly as runtime and device profiling rather than an end-to-end serving prototype with live checkpoint restoration), we profiled \texttt{Qwen4-35B-A3B} (\texttt{UD-IQ2\_XXS} + \texttt{Engram IQ4\_NL}, \texttt{llama.cpp b12973 CUDA 12.8}) on an RTX~5060 Laptop GPU (8\,GB VRAM), Intel i7-14650HX, 14~GiB usable RAM, and Samsung PM9C1a NVMe (data bundled in \texttt{results/rtx5060\_qwen4\_bench.json}):
 \begin{itemize}[leftmargin=*,nosep]
-  \item \textbf{MoE-Aware vs.\ Naive Split (32K Q8\_0 KV):} Naive \texttt{-ngl 10} achieves $13.01$~tok/s ($4.39$~GB peak VRAM). Keeping all 40 non-expert layers on GPU (\texttt{-ngl 99 -ot "\textbackslash.ffn\_.*\_exps\textbackslash.=CPU"}) jumps to $37.23$~tok/s ($2.86\times$) in \emph{less} VRAM ($3.73$~GB). Adding $13/41$ routed expert layers to GPU reaches \textbf{$43.84$~tok/s} decode and $228.0$~tok/s prefill ($3.37\times$ over naive).
-  \item \textbf{128K Hybrid Context Validation:} Scaling context from 32K to 128K (\texttt{Q8\_0} KV) adds just $+1.31$~GiB VRAM ($3.73 \to 5.07$~GB total peak, within 2\% of our \texttt{config.json} model) while sustaining $36.02$~tok/s decode.
-  \item \textbf{Flat Hybrid Prefill vs.\ Dense Quadratic Scaling (Figure~\ref{fig:fig3}a):} \texttt{llama-bench} prefill throughput stays nearly flat at $643$--$683$~tok/s from 1K to 8K tokens ($374.7$--$398.0$~ms per 256 tokens), contrasting sharply with the quadratic degradation measured on dense \texttt{Qwen2.5-7B} on the same GPU.
-  \item \textbf{NVMe Contiguity \& Theorem~4 Partitioning (Figure~\ref{fig:fig3}b):} Measured PM9C1a sequential read ($1.85$~GB/s) beats random 256~KB KV read ($0.83$~GB/s) by $2.23\times$, while Engram random 4~KB lookups take $62.0~\mu\text{s}$ ($16{,}133$~IOPS). Moving 13 MoE layers ($3.09$~GB) to DRAM adds $+1.31$~ms/tok/GB decode latency, yielding break-even $G^*_{\text{out}} = 1{,}042$~tokens: short agentic turns benefit from giving HBM to hybrid prefix caches, whereas long CoT generations ($>1{,}042$~tokens) favor keeping MoE experts in HBM.
+  \item \textbf{Prefill Scaling (Figure~\ref{fig:fig3}a):} Dedicated \texttt{llama-bench} prompt-processing sweeps from 1K to 8K tokens stay nearly flat at $643.2$--$683.2$~tok/s (mean $663.0$~tok/s), justifying $\beta \approx 0$ for hybrid linear--sparse prefill.
+  \item \textbf{Configured Context \& MoE Split (Short-Prompt Runs):} Using a short $163$-input / $127$-output token probe at configured KV capacities (pre-allocated buffer, \emph{not} populated 32K/128K decode), moving from naive \texttt{-ngl 10} ($13.01$~tok/s, $4.39$~GB peak VRAM) to all non-expert layers on GPU (\texttt{-ngl 99 -ot exps=CPU}) reaches $37.23$~tok/s in $3.73$~GB; adding $13/41$ routed expert layers ($3.09$~GB) reaches $43.84$~tok/s ($6.38$~GB), giving a two-point decode slope of $+1.31$~ms/tok per GB displaced from MoE to cache. Expanding configured \texttt{Q8\_0} KV allocation from 32K to 128K adds $+1.31$~GiB VRAM ($3.73 \to 5.07$~GB) at $36.02$~tok/s on the same 163/127-token probe.
+  \item \textbf{NVMe Contiguity \& Scenario Break-Even (Figure~\ref{fig:fig3}b):} Measured PM9C1a sequential read ($1.85$~GB/s) beats random 256~KB read ($0.83$~GB/s) by $2.23\times$ (seq write $1.17$~GB/s; Engram 4~KB random read $62.0~\mu\text{s}$). Applying Proposition~4 to an illustrative agentic scenario ($\Delta(p_{\text{hit}} L_{\text{hit}})/\Delta x = 900$~tok/GB) with mean prefill $663.0$~tok/s yields scenario break-even $G^*_{\text{out}} = 1{,}037$~tokens.
 \end{itemize}
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig3_qwen4_rtx5060_roofline.pdf}
-  \caption{Real RTX~5060 8\,GB + Samsung PM9C1a profiling: (a) \texttt{Qwen4-35B-A3B} hybrid prefill stays near-flat ($643$--$683$~tok/s) from 1K--8K vs.\ dense \texttt{Qwen2.5-7B}; (b) Theorem~4 three-way HBM partitioning break-even $G^*_{\text{out}} = 1{,}042$~tokens.}
+  \caption{Repo-local RTX~5060 8\,GB + Samsung PM9C1a profiling: (a) near-flat \texttt{Qwen4-35B-A3B} prefill throughput across 1K--8K tokens (\texttt{llama-bench}); (b) Proposition~4 local marginal break-even scenarios calibrated to the measured $+1.31$~ms/tok/GB MoE decode slope.}
   \label{fig:fig3}
 \end{figure*}
 
-\subsection{20-Seed Event-Accurate True-CRN Closed-Loop Queueing Study}
-Using identical pre-generated exogenous session traces (55\% multi-turn/branching + 45\% single-turn traffic) across 20 seeds under both Steady-Poisson and Bursty-NHPP ($2.8\times$ traffic surge) arrivals (Figure~\ref{fig:fig4}), \ourstwo{} dominates all baselines on every load level. Under Bursty-NHPP ($\lambda=0.22$), \ourstwo{} cuts P99 TTFT by \textbf{$-81.6\%$} vs.\ \texttt{vLLM-Align} ($23.07\text{s} \to 4.25\text{s}$) and \textbf{$-25.3\%$} vs.\ \texttt{2T-Naive} ($5.68\text{s} \to 4.25\text{s}$), reducing SLA collapse seeds from $18/20$ (\texttt{vLLM-Align}) and $17/20$ (\texttt{2T-Naive}) down to $10/20$.
+\subsection{20-Seed True-CRN True Closed-Loop Queueing Study}
+Unlike open-loop request replay, our simulator (\texttt{src/closed\_loop\_hybrid\_crn.cpp}) pre-generates only exogenous session arrival times $t_0$ via \emph{exact piecewise-NHPP cumulative hazard inversion} $\Lambda^{-1}(E_i)$ (base rate $\lambda$ outside $[35\text{s},55\text{s}]$, $2.8\lambda$ burst inside), per-turn block payloads, output lengths, and post-turn think times across 20 seeds (55\% multi-turn/branching + 45\% single-turn noise; H100-class prefill + PM9C1a NVMe timing; async write contention factor $0.50$). Each turn $j+1$ enters the queue strictly at $t_{\text{done}}(j) + t_{\text{think}}(j)$ under each policy's own service trajectory, enforcing causal checkpointing and hard capacity assertions.
+
+Figure~\ref{fig:fig4} reports mean-of-seed P99 TTFT across all 6 load points (per-seed CSV and pooled P99 in \texttt{results/closed\_loop\_crn.csv}):
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{1-Tier:} \ours{}-APL outperforms \texttt{Align-Fixed}, \texttt{Turn-End-Only}, and \texttt{+Branch-LRU} on Mean TTFT, Seed-Mean P99, throughput, and BHR on all 6/6 loads (e.g., Bursty $\lambda=0.16$: $6.90\text{s}$ vs.\ $7.63\text{s}$ \texttt{Align-Fixed} and $9.08\text{s}$ \texttt{Turn-End-Only}).
+  \item \textbf{2-Tier:} \ourstwo{} cuts Seed-Mean P99 by $20.1\%$--$57.7\%$ vs.\ \texttt{Align-Fixed} ($11.89\text{s} \to 5.20\text{s}$ at Bursty $\lambda=0.22$, reducing SLA collapses $>3\text{s}$ from $20/20$ to $15/20$), beats \texttt{2T-Naive} on Seed-Mean P99 across 5/6 loads (paired 95\% CI overlaps zero under moderate variance, e.g., $-165 \pm 422$~ms on Bursty $\lambda=0.22$ with $14/20$ seed wins, and $-150 \pm 249$~ms on Bursty $\lambda=0.16$ reducing collapses $14/20 \to 11/20$), while slashing Tier-2 logical writes by \textbf{$35.3\%$--$42.4\%$} across all 6/6 loads (trading $1.7$--$6.1$~pp lower raw BHR for far lower NVMe write contention; at extreme Bursty $\lambda=0.28$ saturation, both 2T policies saturate at $19$--$20/20$ collapses though \ourstwo{} reduces pooled P99 from $14.55\text{s} \to 11.40\text{s}$).
+\end{itemize}
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=\textwidth]{figures/fig4_closed_loop_crn.pdf}
-  \caption{20-seed True-CRN closed-loop queueing study: P99 TTFT under (a) Steady-Poisson and (b) Bursty-NHPP arrivals. \ourstwo{} cuts tail latency by up to $84.4\%$ vs.\ \texttt{vLLM-Align} and $25.4\%$ vs.\ \texttt{2T-Naive}.}
+  \caption{20-seed True-CRN true closed-loop queueing study with exact piecewise-NHPP inversion: mean-of-seed P99 TTFT under (a) Steady-Poisson and (b) Bursty-NHPP arrivals. \ourstwo{} cuts P99 TTFT by up to $57.7\%$ vs.\ \texttt{Align-Fixed} and cuts Tier-2 logical writes by $35.3\%$--$42.4\%$ vs.\ \texttt{2T-Naive}.}
   \label{fig:fig4}
 \end{figure*}
 
+\subsection{Sensitivity \& Storage-Regime Pareto Sweeps}
+\label{sec:sens}
+Figure~\ref{fig:fig5} and \texttt{results/sensitivity\_sweeps.csv} (124 invariant-verified runs) confirm robustness across regimes:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Storage-Regime Pareto (Figure~\ref{fig:fig5}a):} From symmetric \texttt{Host-DRAM} ($20$~GB/s) to measured \texttt{PM9C1a-NVMe} ($2.23\times$ contiguity) to write-penalized \texttt{HiWrite-NVMe} ($0.45/0.25$~GB/s), \ourstwo{} maintains the top Pareto frontier on agentic/long traces: on \texttt{Mooncake-Tool} under \texttt{HiWrite-NVMe}, \texttt{2T-Naive} falls to $-5.68\%$ NetLSR while \ourstwo{} achieves $+35.58\%$ with $-86.0\%$ logical writes; on \texttt{chutes-15k}, \ourstwo{} gains $+6.95$~pp (DRAM), $+8.30$~pp (PM9C1a), and $+12.68$~pp (HiWrite-NVMe) over \texttt{2T-Naive}.
+  \item \textbf{Same-Budget $\gamma$, $S_{\text{anc}}/\gamma$, $\beta/\alpha$ \& $p_{\text{prior}}$ (Figure~\ref{fig:fig5}b):} Fixing total byte budgets across $\gamma \in \{64, 200, 384\}$, \ours{}-APL and \ourstwo{} retain consistent leads on both \texttt{freeinference-15k} and \texttt{chutes-15k} (6/6). Sweeping $S_{\text{anc}}/\gamma \in \{0.5, 1.0, 1.5, 2.0, 3.0\}$ shows wide-branching \texttt{chutes-15k} peaking at $1.5$ for both 1T ($54.60\%$) and 2T ($63.17\%$ CSR / $55.40\%$ NetLSR), providing direct empirical justification for $S_{\text{anc}}=1.5\gamma$. Sweeping $\beta/\alpha \in \{0, 2\times 10^{-4}, 2\times 10^{-3}\}$ and fixed $p_{\text{prior}} \in [0.01, 0.25]$ preserves all qualitative rankings smoothly.
+\end{itemize}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig5_sensitivity_pareto.pdf}
+  \caption{Sensitivity and Pareto sweeps (\texttt{results/sensitivity\_sweeps.csv}): (a) NetLSR across symmetric Host DRAM, measured PM9C1a NVMe, and high-write-cost NVMe on \texttt{Mooncake-Tool}; (b) same-byte-budget $\gamma \in \{64, 200, 384\}$ sweep on 15K slices ($\beta=0$).}
+  \label{fig:fig5}
+\end{figure*}
+
 \section{Related Work}
-\texttt{vLLM}'s Hybrid KV Cache Manager enforces static page alignment (\texttt{align} mode), suffering the Alignment Cliff proved in Theorem~1. \texttt{Marconi}~\cite{marconi} pioneered single-tier hybrid admission/eviction heuristics without multi-tier offloading or competitive bounds. \texttt{Sparse-PC}~\cite{sparsepc} optimizes static 1D checkpoint spacing offline without prefix-tree eviction or Tier-2 hierarchies. \texttt{HybridCache}~\cite{hybridcache}, \texttt{HiServe}~\cite{hiserve}, and \texttt{SuffixReplay}~\cite{suffixreplay} compress or approximate recurrent states orthogonally to our exact lossless checkpoint placement and multi-tier scheduling. Dense prefix caching systems (\texttt{Mooncake}~\cite{mooncake}, \texttt{LMCache}) and our companion dense-attention studies assume homogeneous block sizes ($\gamma=0$), missing the checkpoint-first asymmetry and three-way MoE/Engram contention formalized here.
+\texttt{vLLM}'s Hybrid KV Cache Manager enforces static page alignment (\texttt{align} mode), exposing the Alignment Cliff analyzed in Theorem~1. \texttt{Marconi}~\cite{marconi} introduced single-tier hybrid admission/eviction heuristics without multi-tier offloading or competitive analysis. \texttt{Sparse-PC}~\cite{sparsepc} optimizes static 1D checkpoint spacing offline without prefix-tree eviction or Tier-2 storage. \texttt{HybridCache}~\cite{hybridcache}, \texttt{HiServe}~\cite{hiserve}, and \texttt{SuffixReplay}~\cite{suffixreplay} compress or approximate recurrent states orthogonally to our lossless checkpoint placement (effectively scaling $\gamma$).
+
+Most closely related in multi-tier hybrid caching, \texttt{Gandalf}~\cite{gandalf} separates full-attention KV caches from linear/sliding-window states across DRAM and SSD, preferentially placing full-attention KV on SSD. Our Theorem~3 clarifies the exact regime boundary between the two policies: when recurrent checkpoints are large contiguous transfers ($62.5$~MiB DeltaNet FP32) while KV evictions scatter across fragmented blocks with strong NVMe round-trip contiguity ($\tau_r^{\text{SSM}}+\tau_w^{\text{SSM}} < \gamma(\tau_r^{\text{KV}}+\tau_w^{\text{KV}})$) and low-reuse traffic, gated checkpoint-first offloading minimizes round-trip I/O per freed HBM byte; conversely, when KV blocks are coalesced into large contiguous extents or recurrent state write cost dominates (violating Theorem~3(1)), \texttt{Gandalf}'s KV-first placement can outperform checkpoint-first.
 
 \section{Limitations and Conclusion}
-Our prototype evaluates lossless recurrent checkpoints; integrating orthogonal state compression (\texttt{HybridCache}/\texttt{HiServe}) simply scales $\gamma$ linearly without altering Theorems~1--4. We established the first coupled single- and multi-tier theory for hybrid linear--sparse LLMs, demonstrating through exact MILP, 1.26B production block accesses, live \texttt{Qwen4-35B-A3B} hardware profiling, and 20-seed True-CRN simulations that \ours{} and \ourstwo{} simultaneously overcome the Alignment Cliff, Fork-Blindness, and Tier-2 SSD write amplification.
+Our evaluation combines exact causal MILP, invariant-verified 1.26B-block trace replay, true closed-loop queueing, and single-GPU device profiling; integrating \ourstwo{} directly into a multi-tenant inference engine to validate live checkpoint+KV state restoration and concurrent NVMe/PCIe interference remains future work. Likewise, our write metrics measure logical bytes written rather than device-internal NAND write amplification, and shared-tree Bundle-Landlord remains a heuristic outside the disjoint-bundle model of Theorem~2(3). Within these clearly bounded scopes, our results establish that enforcing causal alignment-free placement, branch/anchor coupling, and round-trip payback gating overcomes the Alignment Cliff, Fork-Blindness, and blind two-tier write amplification across hybrid linear--sparse LLM workloads.
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{10}
 \bibitem{vllm} W.~Kwon et al., ``Efficient Memory Management for Large Language Model Serving with PagedAttention,'' \emph{SOSP}, 2023 (and vLLM Hybrid KV Cache Manager, 2025--2026).
 \bibitem{sglang} L.~Zheng et al., ``SGLang: Efficient Execution of Structured Language Model Programs,'' \emph{NeurIPS}, 2024.
 \bibitem{mooncake} R.~Qin et al., ``Mooncake: A KVCache-centric Disaggregated Architecture for LLM Serving,'' \emph{USENIX FAST}, 2025.
 \bibitem{marconi} R.~Pan et al., ``Marconi: Prefix Caching for the Era of Hybrid LLMs,'' \emph{MLSys}, 2025.
 \bibitem{sparsepc} M.~Shirokikh and S.~Nikolenko, ``Sparse Prefix Caching for Hybrid and Recurrent LLM Serving,'' \emph{arXiv:2605.05219}, 2026.
+\bibitem{gandalf} ``Gandalf: Heterogeneous Multi-Tier Prefix Caching for Hybrid LLMs,'' \emph{arXiv:2610.30791}, 2026.
+\bibitem{young2002} N.~E.~Young, ``On-Line File Caching,'' \emph{Algorithmica}, 33(3):371--383, 2002 (\emph{arXiv:cs/0205033}).
 \bibitem{hybridcache} ``HybridCache: Recurrent-Aware State Reuse and Dual-Scale Quantization for Hybrid LLMs,'' \emph{NeurIPS}, 2026.
 \bibitem{hiserve} ``HiServe: Low-Rank Prefix Caching for Hybrid LLMs,'' 2026.
 \bibitem{suffixreplay} ``Just Let Linear States Forget the Distant Past: Prefix Caching via Suffix Replay for Hybrid LLMs,'' \emph{arXiv:2609.33477}, 2026.

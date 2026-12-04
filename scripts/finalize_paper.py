@@ -1,73 +1,51 @@
 #!/usr/bin/env python3
 """
-Plug verified FULL 656M freeinference + 604M chutes CSV results into paper/main.tex,
-generate double-blind paper/main_anonymous.tex, build all 4 PDF figures, and compile with tectonic.
+Generate publication figures, create double-blind paper/main_anonymous.tex with
+zero-leakage assertions, and compile both paper/main.pdf and paper/main_anonymous.pdf.
 """
-import csv, os, re, subprocess
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
 
-ROOT = "/home/odeen/01-projects/hybrid-prefix-cache"
-RES = f"{ROOT}/results"
+ROOT = Path(__file__).resolve().parent.parent
+PAPER = ROOT / "paper"
+TEX_PATH = PAPER / "main.tex"
+ANON_PATH = PAPER / "main_anonymous.tex"
 
-def load_map(path):
-    m = {}
-    with open(path) as f:
-        for r in csv.DictReader(f):
-            m[r["policy"]] = r
-    return m
 
-fi = load_map(f"{RES}/full_freeinference.csv")
-ch = load_map(f"{RES}/full_chutes.csv")
+def main():
+    with open(TEX_PATH) as f:
+        tex = f.read()
 
-def fmt1(row): return f"{float(row['csr']):.2f}"
-def fmt2(row): return f"{float(row['csr']):.2f} / {float(row['net_lsr']):.2f}"
+    assert "%%" not in tex, "Unreplaced placeholder left in main.tex!"
 
-subs = {
-    "%%FI_VLLM%%": fmt1(fi["1. vLLM-Align (S=gamma)"]),
-    "%%FI_SP%%":   fmt1(fi["2. Sparse-PC Static"]),
-    "%%FI_TLRU%%": fmt1(fi["3. Turn-LRU (1-Tier)"]),
-    "%%FI_1T%%":   fmt1(fi["5. Ours: HybridAnchor-APL (1T)"]),
-    "%%FI_2TN%%":  fmt2(fi["6. 2-Tier Naive (CK-LRU)"]),
-    "%%FI_2TO%%":  fmt2(fi["7. Ours: AsymAnchor-2T"]),
-    "%%CH_VLLM%%": fmt1(ch["1. vLLM-Align (S=gamma)"]),
-    "%%CH_SP%%":   fmt1(ch["2. Sparse-PC Static"]),
-    "%%CH_TLRU%%": fmt1(ch["3. Turn-LRU (1-Tier)"]),
-    "%%CH_1T%%":   fmt1(ch["5. Ours: HybridAnchor-APL (1T)"]),
-    "%%CH_2TN%%":  fmt2(ch["6. 2-Tier Naive (CK-LRU)"]),
-    "%%CH_2TO%%":  fmt2(ch["7. Ours: AsymAnchor-2T"]),
-}
+    # Double-blind anonymous version (handles nested \texttt{...} inside \author{...})
+    anon = re.sub(
+        r"\\author\{.*?\}\n(?=\\date)",
+        r"\\author{Anonymous Author(s)}\n",
+        tex,
+        flags=re.S,
+    )
+    anon = anon.replace("OdeenChang", "anonymous").replace("Yuyang Zhang", "Anonymous")
+    with open(ANON_PATH, "w") as f:
+        f.write(anon)
 
-tex_path = f"{ROOT}/paper/main.tex"
-with open(tex_path) as f:
-    tex = f.read()
+    # Verify zero identity leaks in anonymous tex
+    for bad in ["Yuyang", "Odeen", "Chengdu"]:
+        assert bad.lower() not in anon.lower(), f"Identity leak in anonymous tex: {bad}"
 
-for k, v in subs.items():
-    tex = tex.replace(k, v)
+    # Build figures from repo-local verified CSV/JSON files
+    subprocess.check_call([sys.executable, str(ROOT / "scripts" / "make_figures.py")])
 
-assert "%%" not in tex, "Unreplaced placeholder left in main.tex!"
-with open(tex_path, "w") as f:
-    f.write(tex)
+    # Compile PDFs with tectonic
+    tectonic = shutil.which("tectonic") or os.path.expanduser("~/.local/bin/tectonic")
+    subprocess.check_call([tectonic, str(TEX_PATH)], cwd=str(PAPER))
+    subprocess.check_call([tectonic, str(ANON_PATH)], cwd=str(PAPER))
+    print("SUCCESS: Built figures, paper/main.pdf, and double-blind paper/main_anonymous.pdf (0 identity leaks)!")
 
-# Double-blind anonymous version (handles nested \texttt{...} inside \author{...})
-anon = re.sub(
-    r"\\author\{.*?\}\n(?=\\date)",
-    r"\\author{Anonymous Author(s)}\n",
-    tex,
-    flags=re.S
-)
-anon = anon.replace("OdeenChang", "anonymous").replace("Yuyang Zhang", "Anonymous")
-anon_path = f"{ROOT}/paper/main_anonymous.tex"
-with open(anon_path, "w") as f:
-    f.write(anon)
 
-# Verify zero identity leaks in anonymous tex
-for bad in ["Yuyang", "Odeen", "Chengdu"]:
-    assert bad.lower() not in anon.lower(), f"Identity leak in anonymous tex: {bad}"
-
-# Build figures
-subprocess.check_call(["/home/odeen/01-projects/zhike/.venv-ft/bin/python", f"{ROOT}/scripts/make_figures.py"])
-
-# Compile PDFs with tectonic
-tectonic = "/home/odeen/.local/bin/tectonic"
-subprocess.check_call([tectonic, tex_path], cwd=f"{ROOT}/paper")
-subprocess.check_call([tectonic, anon_path], cwd=f"{ROOT}/paper")
-print("SUCCESS: Built all 4 figures, paper/main.pdf, and double-blind paper/main_anonymous.pdf (0 identity leaks)!")
+if __name__ == "__main__":
+    main()
