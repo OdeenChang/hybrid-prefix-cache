@@ -7,8 +7,10 @@
     "nvme": "SAMSUNG MZVL81T0HELB-00BTW (PM9C1a PCIe Gen4 NVMe)",
     "nvme_bench": {
       "seq_write_GBs": 1.17,
+      "seq_write_unit_audit": "Exact binary GiB/s: bench_nvme() wrote 128 x 4 MiB = 512 MiB with os.fsync() and computed (512 / 1024.0) / dt = 0.5 GiB / dt = 1.17 GiB/s (1.256 GB/s decimal); key name seq_write_GBs is legacy.",
       "seq_read_GBs": 1.85,
       "rand256k_read_GBs": 0.83,
+      "read_unit_audit": "Decimal GB/s: bench_nvme() computed (bytes / 1e9) / dt -> 1.85 GB/s = 1.723 GiB/s, 0.83 GB/s = 0.773 GiB/s.",
       "rand4k_read_IOPS": 16133.0,
       "rand4k_read_lat_us": 62.0
     }

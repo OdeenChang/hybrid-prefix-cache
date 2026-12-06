@@ -22,11 +22,15 @@ def main():
 
     assert "%%" not in tex, "Unreplaced placeholder left in main.tex!"
 
-    # Double-blind anonymous version (handles nested \texttt{...} inside \author{...})
+    # Double-blind anonymous version for ACM SIGMETRICS 2027 (single-column acmsmall, review, anonymous)
+    anon = tex.replace(
+        r"\documentclass[acmsmall,screen]{acmart}",
+        r"\documentclass[acmsmall,screen,review,anonymous]{acmart}",
+    )
     anon = re.sub(
-        r"\\author\{.*?\}\n(?=\\date)",
-        r"\\author{Anonymous Author(s)}\n",
-        tex,
+        r"\\author\{.*?(?=\n\n\\begin\{abstract\})",
+        r"\\author{Anonymous Author(s)}\n\\affiliation{\\institution{Anonymous}\\country{}}",
+        anon,
         flags=re.S,
     )
     anon = anon.replace("OdeenChang", "anonymous").replace("Yuyang Zhang", "Anonymous")
@@ -34,7 +38,7 @@ def main():
         f.write(anon)
 
     # Verify zero identity leaks in anonymous tex
-    for bad in ["Yuyang", "Odeen", "Chengdu"]:
+    for bad in ["Yuyang", "Odeen", "Chengdu", "xxj1500798535"]:
         assert bad.lower() not in anon.lower(), f"Identity leak in anonymous tex: {bad}"
 
     # Build figures from repo-local verified CSV/JSON files

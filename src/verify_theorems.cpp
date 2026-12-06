@@ -63,16 +63,36 @@ int main() {
             assert(approx(double(turn_hits) / tot_blks, 1.0 - 1.0 / T));
 
             // Dense aligned layout retaining EVERY S-aligned checkpoint (not last-only):
-            // Memory per cached block inflates by (1 + gamma / S_small).
+            // On mutually disjoint S-block spans, cached KV blocks <= floor(M / (S + gamma)) * S.
+            // On a SHARED prefix tree, every checkpoint backs at most S new KV blocks above its nearest
+            // aligned ancestor (|K| <= S|C|), giving |K| + (gamma/S)|K| <= M => |K| <= M / (1 + gamma/S).
             int S_small = std::max(1, gamma / 4);
             double inflation = 1.0 + double(gamma) / double(S_small);
             double W = 4.0 * gamma;
             double M = W + gamma;
-            double align_max_tokens = std::floor(M / (S_small + gamma)) * S_small;
-            double align_frac = align_max_tokens / W;
+            double align_max_tokens_disjoint = std::floor(M / (S_small + gamma)) * S_small;
+            double align_frac = align_max_tokens_disjoint / W;
             double upper_bound = (M / W) / inflation;
             assert(align_frac <= upper_bound + 1e-9);
             assert(align_frac < 0.35);
+        }
+
+        // Round-3 Reviewer #2 shared-tree counterexample proving floored bound requires disjoint spans:
+        //   S = 3, gamma = 4, M = 12: paths (a,b,c) and (a,b,d) share prefix (a,b) and place checkpoints
+        //   at depth 3 on c and d -> |K| = 4 ({a,b,c,d}), |C| = 2 ({c,d}), total = 4 + 2*4 = 12 <= M.
+        //   Floored disjoint bound gives floor(12 / 7) * 3 = 3 < 4, whereas shared-tree bound
+        //   M / (1 + gamma/S) = 12 / (7/3) = 5.143 >= 4 holds!
+        {
+            int S = 3, gamma = 4, M = 12;
+            int shared_K = 4, shared_C = 2;
+            assert(shared_K + gamma * shared_C <= M);
+            assert(shared_K <= S * shared_C);
+            int floored_disjoint = (M / (S + gamma)) * S;
+            double shared_bound = double(M) / (1.0 + double(gamma) / double(S));
+            assert(floored_disjoint == 3 && shared_K > floored_disjoint);
+            assert(double(shared_K) <= shared_bound + 1e-9);
+            std::cout << "  PASS [Shared-Tree Counterexample]: S=3, g=4, M=12 -> |K|=4 > floor(12/7)*3=3, "
+                      << "while |K|=4 <= M/(1+g/S)=" << std::fixed << std::setprecision(2) << shared_bound << "\n";
         }
 
         // Part 1b: First-fork blindness (when no prior turn-end checkpoint exists <= b and anchors remain resident).

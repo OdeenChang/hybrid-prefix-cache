@@ -256,6 +256,12 @@ static const StorageProfile PROF_PM9C1A_NVME  = {"PM9C1a-NVMe",  1.85 / GB_TO_GI
 static const StorageProfile PROF_HIWRITE_NVME = {"HiWrite-NVMe", 1.85 / GB_TO_GIB, 0.45, 0.83 / GB_TO_GIB, 0.25 / GB_TO_GIB};
 static const StorageProfile PROF_HOST_DRAM    = {"Host-DRAM",    20.0, 20.0, 20.0, 20.0};
 
+enum class OffloadOrder {
+    RECENCY_MIXED,     // Main AsymAnchor-2T: evict stale KV leaf if older than coldest ckpt, else ckpt
+    KV_FIRST,          // Always offload eligible HBM KV leaves before HBM checkpoints
+    STRICT_CKPT_FIRST  // Always offload HBM checkpoints before HBM KV leaves (ignores last_touch)
+};
+
 struct SimConfig {
     std::string name;
     Policy policy;
@@ -265,7 +271,7 @@ struct SimConfig {
     double tau_kv_r = 0.0, tau_kv_w = 0.0;
     double tau_ssm_r = 0.0, tau_ssm_w = 0.0;
     double p_cold_prior = -1.0; // <0 => online empirical reuse estimator; >=0 => fixed prior (for sensitivity sweep)
-    bool kv_first_offload = false; // controlled isolation: offload HBM KV leaves before HBM checkpoints
+    OffloadOrder offload_order = OffloadOrder::RECENCY_MIXED;
     CostModel cm;
 
     void calibrate_io(int blk_tok, const StorageProfile& sp, double prefill_tps = 6600.0) {
@@ -1217,7 +1223,12 @@ private:
             auto [vc_peek, vc_key] = peek_hbm_ckpt(ignore_pin);
             (void)vc_key;
 
-            bool prefer_kv = (old_kv >= 0) && (cfg_.kv_first_offload || vc_peek < 0 || nodes_[old_kv].last_touch < nodes_[vc_peek].last_touch);
+            bool prefer_kv = false;
+            if (old_kv >= 0) {
+                if (cfg_.offload_order == OffloadOrder::KV_FIRST) prefer_kv = true;
+                else if (cfg_.offload_order == OffloadOrder::STRICT_CKPT_FIRST) prefer_kv = (vc_peek < 0);
+                else prefer_kv = (vc_peek < 0 || nodes_[old_kv].last_touch < nodes_[vc_peek].last_touch);
+            }
             if (prefer_kv) {
                 int32_t vkv = pop_hbm_t2kv_leaf(ignore_pin);
                 if (vkv < 0) break;
@@ -1537,29 +1548,34 @@ void run_sensitivity_sweeps(const std::string& ddir) {
         }
     }
 
-    // 3. Anchor spacing ratio S_anc / gamma in {0.5, 1.0, 1.5, 2.0, 3.0} (+ non-overlapping second-half holdout slice)
+    // 3. Anchor spacing ratio S_anc / gamma in {0.5, 1.0, 1.5, 2.0, 3.0}
+    //    TRUE DISJOINT SPLIT: first 7,500 requests (train/select) vs. last 7,500 requests (held-out validation)
+    std::vector<Req> fi_train(fi.begin(), fi.begin() + fi.size() / 2);
     std::vector<Req> fi_holdout(fi.begin() + fi.size() / 2, fi.end());
+    std::vector<Req> ch_train(ch.begin(), ch.begin() + ch.size() / 2);
     std::vector<Req> ch_holdout(ch.begin() + ch.size() / 2, ch.end());
     for (double am : {0.5, 1.0, 1.5, 2.0, 3.0}) {
         auto cfgs = make_suite_configs(32768, 131072, 200.0, 300, 16, PROF_PM9C1A_NVME, 0.0, am);
         std::ostringstream os; os << std::fixed << std::setprecision(1) << am;
         for (int idx : {7, 10}) {
-            add_job("anchor_mult", os.str(), "freeinference-15k", &fi, true, cfgs[idx]);
-            add_job("anchor_mult", os.str(), "chutes-15k", &ch, true, cfgs[idx]);
-            add_job("anchor_mult_holdout", os.str(), "freeinference-holdout", &fi_holdout, true, cfgs[idx]);
-            add_job("anchor_mult_holdout", os.str(), "chutes-holdout", &ch_holdout, true, cfgs[idx]);
+            add_job("anchor_mult_train", os.str(), "freeinference-train7.5k", &fi_train, true, cfgs[idx]);
+            add_job("anchor_mult_train", os.str(), "chutes-train7.5k", &ch_train, true, cfgs[idx]);
+            add_job("anchor_mult_holdout", os.str(), "freeinference-holdout7.5k", &fi_holdout, true, cfgs[idx]);
+            add_job("anchor_mult_holdout", os.str(), "chutes-holdout7.5k", &ch_holdout, true, cfgs[idx]);
         }
     }
 
-    // 6. Controlled movement isolation: Checkpoint-First vs KV-First with placement, gate, and eviction held identical
+    // 6. Controlled 3-way movement isolation: Recency-Mixed (main) vs. KV-First vs. Strict-Ckpt-First
+    //    with placement, anchors, payback heuristic, and Landlord victim ordering held strictly identical.
     for (const auto& sp : std::vector<StorageProfile>{PROF_PM9C1A_NVME, PROF_HOST_DRAM}) {
-        auto cfgs_ck = make_suite_configs(32768, 131072, 200.0, 300, 16, sp, 0.0);
-        SimConfig c_ck = cfgs_ck[10]; c_ck.name = "AsymAnchor-2T (Ckpt-First)"; c_ck.kv_first_offload = false;
-        SimConfig c_kv = cfgs_ck[10]; c_kv.name = "AsymAnchor-2T (KV-First)";   c_kv.kv_first_offload = true;
-        add_job("movement_isolation", sp.tag, "freeinference-15k", &fi, true, c_ck);
-        add_job("movement_isolation", sp.tag, "freeinference-15k", &fi, true, c_kv);
-        add_job("movement_isolation", sp.tag, "chutes-15k", &ch, true, c_ck);
-        add_job("movement_isolation", sp.tag, "chutes-15k", &ch, true, c_kv);
+        auto cfgs_base = make_suite_configs(32768, 131072, 200.0, 300, 16, sp, 0.0);
+        SimConfig c_mix = cfgs_base[10]; c_mix.name = "AsymAnchor-2T (Recency-Mixed)";   c_mix.offload_order = OffloadOrder::RECENCY_MIXED;
+        SimConfig c_kv  = cfgs_base[10]; c_kv.name  = "AsymAnchor-2T (KV-First)";        c_kv.offload_order  = OffloadOrder::KV_FIRST;
+        SimConfig c_ck  = cfgs_base[10]; c_ck.name  = "AsymAnchor-2T (Strict-Ckpt-First)"; c_ck.offload_order = OffloadOrder::STRICT_CKPT_FIRST;
+        for (const auto& c : {c_mix, c_kv, c_ck}) {
+            add_job("movement_isolation", sp.tag, "freeinference-15k", &fi, true, c);
+            add_job("movement_isolation", sp.tag, "chutes-15k", &ch, true, c);
+        }
     }
 
     // 4. Depth slope beta/alpha in {0.0, 0.0002, 0.002}

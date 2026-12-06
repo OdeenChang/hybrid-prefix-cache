@@ -1,6 +1,7 @@
 === Paper C: Formal Theorem, Counterexample & Adversarial Verifier ===
 
 [Theorem 1] Alignment Cliff vs. Fork-Blindness + Surrogate EOQ Corollary
+  PASS [Shared-Tree Counterexample]: S=3, g=4, M=12 -> |K|=4 > floor(12/7)*3=3, while |K|=4 <= M/(1+g/S)=5.14
   PASS: Cold-start Alignment Cliff (0% vs (T-1)/T), dense-layout inflation (<35% cap)
   PASS: First-Fork Blindness, discrete residual (S-1)/2, surrogate EOQ S* = 17.89
 
