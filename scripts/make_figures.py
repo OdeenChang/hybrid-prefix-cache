@@ -256,7 +256,8 @@ def make_fig3():
 # ----------------------------------------------------------------------------
 def make_fig4():
     rows = load_csv(RES / "closed_loop_crn.csv")
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 3.55))
+    crows = load_csv(RES / "closed_loop_contention_sweep.csv")
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(11.2, 3.45))
 
     pol_styles = [
         ("Align-Fixed", "o--", "#64748b"),
@@ -272,19 +273,33 @@ def make_fig4():
         p99_s = [float(r["mean_seed_p99_ms"]) / 1000.0 for r in sub_s]
         ls_b = [float(r["lambda"]) for r in sub_b]
         p99_b = [float(r["mean_seed_p99_ms"]) / 1000.0 for r in sub_b]
-        ax1.plot(ls_s, p99_s, fmt, color=col, lw=1.9, ms=5.8, label=pname)
-        ax2.plot(ls_b, p99_b, fmt, color=col, lw=1.9, ms=5.8, label=pname)
+        ax1.plot(ls_s, p99_s, fmt, color=col, lw=1.9, ms=5.5, label=pname)
+        ax2.plot(ls_b, p99_b, fmt, color=col, lw=1.9, ms=5.5, label=pname)
 
     for ax, title in [
-        (ax1, "(a) Steady-Poisson: True Closed-Loop Seed-Mean P99"),
-        (ax2, "(b) Exact Bursty-NHPP: True Closed-Loop Seed-Mean P99"),
+        (ax1, "(a) Steady-Poisson: Seed-Mean P99"),
+        (ax2, "(b) Bursty-NHPP: Seed-Mean P99"),
     ]:
-        ax.axhline(3.0, color="#dc2626", ls=":", lw=1.2, label="3s SLA Threshold")
-        ax.set_xlabel(r"Session Arrival Rate $\lambda$ (sessions/s)")
-        ax.set_ylabel("Mean-of-Seed P99 TTFT (seconds)")
+        ax.axhline(3.0, color="#dc2626", ls=":", lw=1.2, label="3s SLA")
+        ax.set_xlabel(r"Session Rate $\lambda$ (sess/s)")
+        ax.set_ylabel("Mean-of-Seed P99 TTFT (s)")
         ax.set_title(title)
         ax.set_yscale("log")
-        ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=7.0)
+        ax.legend(loc="upper left", frameon=True, framealpha=0.92, fontsize=6.6)
+
+    # Panel (c): Paired P99 difference (AsymAnchor-2T - 2T-Naive) with 95% CIs across write-contention sweep
+    asym_c = [r for r in crows if r["policy"] == "AsymAnchor-2T"]
+    wcs = [float(r["write_contention"]) for r in asym_c]
+    dms = [float(r["paired_p99_diff_vs_naive_ms"]) / 1000.0 for r in asym_c]
+    cis = [float(r["paired_p99_ci95_vs_naive_ms"]) / 1000.0 for r in asym_c]
+    ax3.axhline(0.0, color="#0f172a", ls="--", lw=1.0)
+    ax3.errorbar(wcs, dms, yerr=cis, fmt="o-", color="#10b981", ecolor="#065f46",
+                 elinewidth=1.6, capsize=4, lw=2.0, ms=6, label=r"Paired $\Delta$P99 $\pm$ 95% CI")
+    ax3.set_xticks(wcs)
+    ax3.set_xlabel("NVMe Write-Contention Factor")
+    ax3.set_ylabel(r"Paired $\Delta$P99 vs. 2T-Naive (s)")
+    ax3.set_title(r"(c) Same-Tier $\Delta$P99 (Bursty $\lambda=0.22$)")
+    ax3.legend(loc="lower left", frameon=True, framealpha=0.92, fontsize=6.8)
 
     plt.tight_layout()
     plt.savefig(FIG / "fig4_closed_loop_crn.pdf", bbox_inches="tight")
@@ -300,33 +315,40 @@ def make_fig5():
         return
     rows = load_csv(p)
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 3.45))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.8, 3.55))
 
-    # Panel (a): Storage-Regime Pareto (NetLSR vs Logical Writes) on chutes-15k & Mooncake-Tool
-    regimes = ["Host-DRAM", "PM9C1a-NVMe", "HiWrite-NVMe"]
-    x = np.arange(len(regimes))
-    w = 0.25
-    pols = [
-        ("6a. 2T-Naive (CK-LRU)", "2T-Naive (CK-LRU)", "#ef4444"),
-        ("6b. 2T-CK-LRU + Gate", "2T-CK-LRU + Gate", "#8b5cf6"),
-        ("7. Ours: AsymAnchor-2T", "AsymAnchor-2T (Ours)", "#10b981"),
+    # Panel (a): True Storage-Regime Pareto Frontier (NetLSR vs Logical Writes) on Mooncake-Tool
+    reg_styles = [
+        ("Host-DRAM", "o", "Host-DRAM"),
+        ("PM9C1a-NVMe", "s", "PM9C1a-NVMe"),
+        ("HiWrite-NVMe", "^", "HiWrite-NVMe"),
     ]
-    for idx, (pkey, plbl, col) in enumerate(pols):
-        vals = []
-        for reg in regimes:
+    pol_colors = [
+        ("6a. 2T-Naive (CK-LRU)", "2T-Naive", "#ef4444"),
+        ("6b. 2T-CK-LRU + Gate", "2T+Gate", "#8b5cf6"),
+        ("7. Ours: AsymAnchor-2T", "AsymAnchor-2T", "#10b981"),
+    ]
+    for pkey, plbl, col in pol_colors:
+        xs, ys = [], []
+        for reg, mk, rlbl in reg_styles:
             m = [r for r in rows if r["sweep"] == "storage_regime" and r["param_val"] == reg
                  and r["trace"] == "Mooncake-Tool" and r["policy"] == pkey]
-            vals.append(float(m[0]["net_lsr"]) if m else 0.0)
-        bars = ax1.bar(x + (idx - 1) * w, vals, width=w, label=plbl, color=col, edgecolor="#1e293b", lw=0.55)
-        ax1.bar_label(bars, fmt="%.1f", padding=2, fontsize=6.9)
-    ax1.axhline(0, color="#0f172a", lw=0.8)
-    ax1.set_xticks(x)
-    ax1.set_xticklabels(["Host DRAM\n(20 GB/s, 1×)", "PM9C1a NVMe\n(2.23× cont.)", "HiWrite NVMe\n(0.45 GB/s wr)"], fontsize=8.0)
+            if m:
+                xv = float(m[0]["logical_wr_blks"]) / 1000.0
+                yv = float(m[0]["net_lsr"])
+                xs.append(xv); ys.append(yv)
+                ax1.scatter([xv], [yv], marker=mk, s=55, color=col, edgecolor="#1e293b", lw=0.6, zorder=4)
+        ax1.plot(xs, ys, "-", color=col, lw=1.3, alpha=0.65, label=plbl)
+    # Legend entries for storage regime markers
+    for reg, mk, rlbl in reg_styles:
+        ax1.scatter([], [], marker=mk, s=45, color="#475569", label=rlbl)
+    ax1.axhline(0, color="#0f172a", ls=":", lw=0.8)
+    ax1.set_xlabel("Tier-2 Logical Writes (K normalized blocks, lower is better)")
     ax1.set_ylabel("NetLSR (%) on Mooncake-Tool")
-    ax1.set_title("(a) Tier-2 Storage-Regime Sensitivity")
-    ax1.legend(loc="lower left", frameon=True, framealpha=0.92, fontsize=7.0)
+    ax1.set_title("(a) Storage-Regime Pareto (NetLSR vs. Logical Writes)")
+    ax1.legend(loc="lower left", frameon=True, framealpha=0.92, fontsize=6.6, ncol=2)
 
-    # Panel (b): Same-Byte-Budget gamma sweep (64, 200, 384) on freeinference-15k & chutes-15k
+    # Panel (b): Fixed-Physical-Byte-Budget gamma sweep (10 GiB HBM / 40 GiB T2) on freeinference-15k & chutes-15k
     gammas = [64, 200, 384]
     for tname, ls, marker in [("freeinference-15k", "-", "o"), ("chutes-15k", "--", "s")]:
         for pkey, plbl, col in [
@@ -342,11 +364,10 @@ def make_fig5():
             tag = f"{plbl} ({'fi' if 'free' in tname else 'ch'})"
             ax2.plot(gammas, ys, marker=marker, ls=ls, color=col, lw=1.8, ms=5.5, label=tag)
     ax2.set_xticks(gammas)
-    ax2.set_ylim(34, 96)
-    ax2.set_xlabel(r"Asymmetry Ratio $\gamma = s_{\mathrm{SSM}}/s_{\mathrm{KV}}$ (fixed HBM/T2 bytes)")
+    ax2.set_xlabel(r"Asymmetry Ratio $\gamma = s_{\mathrm{SSM}}/s_{\mathrm{KV}}$ (Fixed 10/40 GiB)")
     ax2.set_ylabel("NetLSR (%)")
-    ax2.set_title(r"(b) Same-Budget $\gamma$ Sweep (15K Slices, $\beta=0$)")
-    ax2.legend(loc="lower left", frameon=True, framealpha=0.92, fontsize=6.6, ncol=2)
+    ax2.set_title(r"(b) Fixed-Byte $\gamma$ Sweep (10 GiB HBM / 40 GiB T2)")
+    ax2.legend(loc="lower right", frameon=True, framealpha=0.92, fontsize=6.5, ncol=2)
 
     plt.tight_layout()
     plt.savefig(FIG / "fig5_sensitivity_pareto.pdf", bbox_inches="tight")

@@ -31,9 +31,10 @@ ablation: src/hybrid_full_benchmark.cpp
 	$(CXX) $(CXXFLAGS) -fopenmp src/hybrid_full_benchmark.cpp -lzstd -o hybrid_full_benchmark
 	./hybrid_full_benchmark sensitivity
 
-crn: src/closed_loop_hybrid_crn.cpp
+crn: src/closed_loop_hybrid_crn.cpp scripts/verify_closed_loop_csv.py
 	$(CXX) $(CXXFLAGS) src/closed_loop_hybrid_crn.cpp -o closed_loop_hybrid_crn
 	./closed_loop_hybrid_crn | tee results/closed_loop_summary.txt
+	$(PY) scripts/verify_closed_loop_csv.py
 
 figures: scripts/make_figures.py
 	$(PY) scripts/make_figures.py

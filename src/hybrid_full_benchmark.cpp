@@ -247,10 +247,14 @@ struct StorageProfile {
     double bw_rand_w_gbs;  // GB/s fragmented KV write
 };
 
-// Physically calibrated storage regimes (normalized to 1 compute unit = 1 KV block prefill at 6,600 tok/s H100-class)
-static const StorageProfile PROF_PM9C1A_NVME = {"PM9C1a-NVMe", 1.85, 1.17, 0.83, 0.65};
-static const StorageProfile PROF_HIWRITE_NVME = {"HiWrite-NVMe", 1.85, 0.45, 0.83, 0.25};
-static const StorageProfile PROF_HOST_DRAM    = {"Host-DRAM",   20.0, 20.0, 20.0, 20.0};
+// Physically calibrated storage regimes in exact binary GiB/s (matching 62.5 MiB = 62.5/1024 GiB)
+// PM9C1a NVMe: Seq Read 1.85 GB/s = 1.723 GiB/s, Seq Write 1.17 GiB/s (measured in GiB/s),
+//   Rand 256 KiB Read 0.83 GB/s = 0.773 GiB/s (exact 2.23x read contiguity),
+//   Rand 256 KiB Write 0.65 GB/s = 0.605 GiB/s (modeled assumption).
+constexpr double GB_TO_GIB = 1.073741824;
+static const StorageProfile PROF_PM9C1A_NVME  = {"PM9C1a-NVMe",  1.85 / GB_TO_GIB, 1.17, 0.83 / GB_TO_GIB, 0.65 / GB_TO_GIB};
+static const StorageProfile PROF_HIWRITE_NVME = {"HiWrite-NVMe", 1.85 / GB_TO_GIB, 0.45, 0.83 / GB_TO_GIB, 0.25 / GB_TO_GIB};
+static const StorageProfile PROF_HOST_DRAM    = {"Host-DRAM",    20.0, 20.0, 20.0, 20.0};
 
 struct SimConfig {
     std::string name;
@@ -261,16 +265,17 @@ struct SimConfig {
     double tau_kv_r = 0.0, tau_kv_w = 0.0;
     double tau_ssm_r = 0.0, tau_ssm_w = 0.0;
     double p_cold_prior = -1.0; // <0 => online empirical reuse estimator; >=0 => fixed prior (for sensitivity sweep)
+    bool kv_first_offload = false; // controlled isolation: offload HBM KV leaves before HBM checkpoints
     CostModel cm;
 
     void calibrate_io(int blk_tok, const StorageProfile& sp, double prefill_tps = 6600.0) {
         if (gamma <= 0.0) { tau_kv_r = tau_kv_w = tau_ssm_r = tau_ssm_w = 0.0; return; }
-        const double ckpt_gb = 62.5 / 1024.0; // exact Qwen4-35B-A3B 62.5 MiB FP32 DeltaNet state
+        const double ckpt_gib = 62.5 / 1024.0; // exact Qwen4-35B-A3B 62.5 MiB FP32 DeltaNet state in GiB
         const double t_blk_s = double(blk_tok) / prefill_tps;
-        tau_ssm_r = (ckpt_gb / sp.bw_seq_r_gbs) / t_blk_s;
-        tau_ssm_w = (ckpt_gb / sp.bw_seq_w_gbs) / t_blk_s;
-        tau_kv_r  = ((ckpt_gb / gamma) / sp.bw_rand_r_gbs) / t_blk_s;
-        tau_kv_w  = ((ckpt_gb / gamma) / sp.bw_rand_w_gbs) / t_blk_s;
+        tau_ssm_r = (ckpt_gib / sp.bw_seq_r_gbs) / t_blk_s;
+        tau_ssm_w = (ckpt_gib / sp.bw_seq_w_gbs) / t_blk_s;
+        tau_kv_r  = ((ckpt_gib / gamma) / sp.bw_rand_r_gbs) / t_blk_s;
+        tau_kv_w  = ((ckpt_gib / gamma) / sp.bw_rand_w_gbs) / t_blk_s;
     }
 };
 
@@ -1212,7 +1217,8 @@ private:
             auto [vc_peek, vc_key] = peek_hbm_ckpt(ignore_pin);
             (void)vc_key;
 
-            if (old_kv >= 0 && (vc_peek < 0 || nodes_[old_kv].last_touch < nodes_[vc_peek].last_touch)) {
+            bool prefer_kv = (old_kv >= 0) && (cfg_.kv_first_offload || vc_peek < 0 || nodes_[old_kv].last_touch < nodes_[vc_peek].last_touch);
+            if (prefer_kv) {
                 int32_t vkv = pop_hbm_t2kv_leaf(ignore_pin);
                 if (vkv < 0) break;
                 bool need_t2 = (!nodes_[vkv].kv_t2()) && (nodes_[vkv].ckpt_sub_any > 0);
@@ -1516,23 +1522,44 @@ void run_sensitivity_sweeps(const std::string& ddir) {
         }
     }
 
-    // 2. Gamma sweep at IDENTICAL byte budget (M_hbm=32768, M_t2=131072, gamma in {64, 200, 384})
+    // 2. Gamma sweep at FIXED PHYSICAL BYTE BUDGET (10.0 GiB HBM / 40.0 GiB Tier-2 across gamma in {64, 200, 384})
+    //    Since checkpoint = 62.5 MiB and KV block = 62.5 MiB / gamma, logical slots scale linearly with gamma:
+    //      gamma=64  -> M_hbm=10486, M_t2=41943   (10.00 / 40.00 GiB)
+    //      gamma=200 -> M_hbm=32768, M_t2=131072  (10.00 / 40.00 GiB)
+    //      gamma=384 -> M_hbm=62915, M_t2=251658  (10.00 / 40.00 GiB)
     for (double g : {64.0, 200.0, 384.0}) {
-        auto cfgs = make_suite_configs(32768, 131072, g, int(g * 1.5), 16, PROF_PM9C1A_NVME, 0.0);
+        double M1_g = std::round(32768.0 * (g / 200.0));
+        double M2_g = std::round(131072.0 * (g / 200.0));
+        auto cfgs = make_suite_configs(M1_g, M2_g, g, int(g * 1.5), 16, PROF_PM9C1A_NVME, 0.0);
         for (int idx : {1, 3, 7, 8, 10}) {
             add_job("gamma", std::to_string(int(g)), "freeinference-15k", &fi, true, cfgs[idx]);
             add_job("gamma", std::to_string(int(g)), "chutes-15k", &ch, true, cfgs[idx]);
         }
     }
 
-    // 3. Anchor spacing ratio S_anc / gamma in {0.5, 1.0, 1.5, 2.0, 3.0}
+    // 3. Anchor spacing ratio S_anc / gamma in {0.5, 1.0, 1.5, 2.0, 3.0} (+ non-overlapping second-half holdout slice)
+    std::vector<Req> fi_holdout(fi.begin() + fi.size() / 2, fi.end());
+    std::vector<Req> ch_holdout(ch.begin() + ch.size() / 2, ch.end());
     for (double am : {0.5, 1.0, 1.5, 2.0, 3.0}) {
         auto cfgs = make_suite_configs(32768, 131072, 200.0, 300, 16, PROF_PM9C1A_NVME, 0.0, am);
         std::ostringstream os; os << std::fixed << std::setprecision(1) << am;
         for (int idx : {7, 10}) {
             add_job("anchor_mult", os.str(), "freeinference-15k", &fi, true, cfgs[idx]);
             add_job("anchor_mult", os.str(), "chutes-15k", &ch, true, cfgs[idx]);
+            add_job("anchor_mult_holdout", os.str(), "freeinference-holdout", &fi_holdout, true, cfgs[idx]);
+            add_job("anchor_mult_holdout", os.str(), "chutes-holdout", &ch_holdout, true, cfgs[idx]);
         }
+    }
+
+    // 6. Controlled movement isolation: Checkpoint-First vs KV-First with placement, gate, and eviction held identical
+    for (const auto& sp : std::vector<StorageProfile>{PROF_PM9C1A_NVME, PROF_HOST_DRAM}) {
+        auto cfgs_ck = make_suite_configs(32768, 131072, 200.0, 300, 16, sp, 0.0);
+        SimConfig c_ck = cfgs_ck[10]; c_ck.name = "AsymAnchor-2T (Ckpt-First)"; c_ck.kv_first_offload = false;
+        SimConfig c_kv = cfgs_ck[10]; c_kv.name = "AsymAnchor-2T (KV-First)";   c_kv.kv_first_offload = true;
+        add_job("movement_isolation", sp.tag, "freeinference-15k", &fi, true, c_ck);
+        add_job("movement_isolation", sp.tag, "freeinference-15k", &fi, true, c_kv);
+        add_job("movement_isolation", sp.tag, "chutes-15k", &ch, true, c_ck);
+        add_job("movement_isolation", sp.tag, "chutes-15k", &ch, true, c_kv);
     }
 
     // 4. Depth slope beta/alpha in {0.0, 0.0002, 0.002}

@@ -127,7 +127,9 @@ struct CLPolicyResult {
     double p99_ttft_ms = 0;
     double completed_tput = 0;
     double bhr = 0;
-    double logical_wr_blks = 0;
+    double logical_wr_blks = 0;        // arrival-cohort logical writes (arrived < horizon_s)
+    double window_logical_wr_blks = 0; // window logical writes (started < horizon_s)
+    int reqs_arrived = 0;
     int reqs_started = 0;
     int reqs_completed = 0;
     bool overloaded = false;
@@ -155,19 +157,23 @@ struct ArrivalEvent {
 };
 
 CLPolicyResult simulate_true_closed_loop(const std::vector<ExogSession>& sessions, CLPolicy pol,
-                                         double M_hbm, double M_t2, double gamma, double horizon_s) {
-    // Unified physical Samsung PM9C1a NVMe + Datacenter H100-class timing (6,600 tok/s prefill):
+                                         double M_hbm, double M_t2, double gamma, double horizon_s,
+                                         double write_contention = 0.50) {
+    // Unified physical Samsung PM9C1a NVMe (strict binary GiB/s) + Datacenter H100-class timing (6,600 tok/s prefill):
     //   16-tok block prefill = 16 / 6600 * 1000 = 2.4242 ms
-    //   62.5 MiB checkpoint: Seq Read 1.85 GB/s -> 32.99 ms; Seq Write 1.17 GB/s -> 52.17 ms
-    //   320 KiB KV block (gamma=200): Rand Read 0.83 GB/s -> 0.368 ms (2.23x contiguity); Rand Write 0.65 GB/s -> 0.470 ms (1.97x RT)
-    //   Async background NVMe write contention factor on critical path = 0.50 (explicitly documented in Section 5.4)
+    //   62.5 MiB checkpoint = 0.061035 GiB:
+    //     Seq Read  1.85 GB/s = 1.723 GiB/s -> 35.42 ms (14.61 compute blks)
+    //     Seq Write 1.17 GiB/s (measured in GiB/s) -> 52.17 ms (21.52 compute blks)
+    //   320 KiB KV block (gamma=200):
+    //     Rand Read  0.83 GB/s = 0.773 GiB/s -> 0.395 ms (exact 2.23x read contiguity)
+    //     Rand Write 0.65 GB/s = 0.605 GiB/s (modeled assumption) -> 0.504 ms
     const double ms_per_blk = 16.0 / 6600.0 * 1000.0;
-    const double ckpt_gb = 62.5 / 1024.0;
-    const double ssm_r_ms = (ckpt_gb / 1.85) * 1000.0;
-    const double ssm_w_ms = (ckpt_gb / 1.17) * 1000.0;
-    const double kv_r_ms  = ((ckpt_gb / gamma) / 0.83) * 1000.0;
-    const double kv_w_ms  = ((ckpt_gb / gamma) / 0.65) * 1000.0;
-    const double write_contention = 0.50;
+    const double ckpt_gib = 62.5 / 1024.0;
+    constexpr double GB_TO_GIB = 1.073741824;
+    const double ssm_r_ms = (ckpt_gib / (1.85 / GB_TO_GIB)) * 1000.0;
+    const double ssm_w_ms = (ckpt_gib / 1.17) * 1000.0;
+    const double kv_r_ms  = ((ckpt_gib / gamma) / (0.83 / GB_TO_GIB)) * 1000.0;
+    const double kv_w_ms  = ((ckpt_gib / gamma) / (0.65 / GB_TO_GIB)) * 1000.0;
 
     struct Node {
         int parent = -1, depth = 0;
@@ -282,7 +288,8 @@ CLPolicyResult simulate_true_closed_loop(const std::vector<ExogSession>& session
     double server_free_s = 0.0;
     std::vector<double> ttfts;
     double tot_blks = 0, hit_blks = 0;
-    int completed_in_window = 0, started_in_window = 0;
+    double window_wr_blks = 0.0;
+    int arrived_in_window = 0, completed_in_window = 0, started_in_window = 0;
 
     while (!pq.empty()) {
         ArrivalEvent ev = pq.top(); pq.pop();
@@ -291,7 +298,8 @@ CLPolicyResult simulate_true_closed_loop(const std::vector<ExogSession>& session
         const ExogTurn& req = sess.turns[ev.turn_idx];
 
         tick++;
-        started_in_window++;
+        arrived_in_window++;
+        uint64_t kv_wr_before = kv_wr, ck_wr_before = ck_wr;
         int L = int(req.block_ids.size());
         tot_blks += L;
         std::vector<int> path; path.reserve(L);
@@ -526,6 +534,10 @@ CLPolicyResult simulate_true_closed_loop(const std::vector<ExogSession>& session
 
         // Event-accurate G/G/1 server step + TRUE CLOSED-LOOP next-turn scheduling!
         double start_s = std::max(ev.arrival_s, server_free_s);
+        if (start_s < horizon_s) {
+            started_in_window++;
+            window_wr_blks += double(kv_wr - kv_wr_before) + gamma * double(ck_wr - ck_wr_before);
+        }
         double wait_ms = (start_s - ev.arrival_s) * 1000.0;
         double ttft_ms = wait_ms + prefill_ms;
         double service_s = (prefill_ms + write_io_ms + req.out_tokens * 0.45) / 1000.0;
@@ -552,6 +564,8 @@ CLPolicyResult simulate_true_closed_loop(const std::vector<ExogSession>& session
     out.completed_tput = completed_in_window / horizon_s;
     out.bhr = 100.0 * hit_blks / std::max(1.0, tot_blks);
     out.logical_wr_blks = double(kv_wr) + gamma * double(ck_wr);
+    out.window_logical_wr_blks = window_wr_blks;
+    out.reqs_arrived = arrived_in_window;
     out.reqs_started = started_in_window;
     out.reqs_completed = completed_in_window;
     out.overloaded = (out.p99_ttft_ms > 3000.0);
@@ -561,10 +575,10 @@ CLPolicyResult simulate_true_closed_loop(const std::vector<ExogSession>& session
 
 int main() {
     std::ofstream csv("results/closed_loop_crn.csv");
-    csv << "regime,lambda,policy,mean_ttft_ms,mean_seed_p99_ms,pooled_p99_ms,tput_rps,bhr,logical_wr_blks,collapse_count,paired_p99_diff_vs_naive_ms,paired_p99_ci95_vs_naive_ms,paired_wins_vs_naive\n";
+    csv << "regime,lambda,policy,mean_ttft_ms,mean_seed_p99_ms,pooled_p99_ms,tput_rps,bhr,logical_wr_blks,window_logical_wr_blks,mean_reqs_arrived,mean_reqs_started,mean_reqs_completed,collapse_count,paired_p99_diff_vs_naive_ms,paired_p99_ci95_vs_naive_ms,paired_wins_vs_naive\n";
 
     std::ofstream pcsv("results/closed_loop_per_seed.csv");
-    pcsv << "regime,lambda,seed,policy,mean_ttft_ms,p99_ttft_ms,tput_rps,bhr,logical_wr_blks,reqs_started,reqs_completed,overloaded\n";
+    pcsv << "regime,lambda,seed,policy,mean_ttft_ms,p99_ttft_ms,tput_rps,bhr,logical_wr_blks,window_logical_wr_blks,reqs_arrived,reqs_started,reqs_completed,overloaded\n";
 
     std::vector<std::pair<std::string, CLPolicy>> pols = {
         {"Align-Fixed",      CLPolicy::ALIGN_FIXED},
@@ -597,10 +611,11 @@ int main() {
                 for (int s = 0; s < SEEDS; ++s) {
                     all_res[pi][s] = simulate_true_closed_loop(traces[s], pcode, HBM, is_2t ? T2 : 0.0, GAMMA, HORIZON);
                     const auto& r = all_res[pi][s];
-                    pcsv << reg << "," << lam << "," << s << "," << pname << ","
+                    pcsv << reg << "," << std::fixed << std::setprecision(2) << lam << "," << s << "," << pname << ","
                          << std::fixed << std::setprecision(2) << r.mean_ttft_ms << "," << r.p99_ttft_ms << ","
                          << std::setprecision(4) << r.completed_tput << "," << std::setprecision(2) << r.bhr << ","
-                         << std::setprecision(0) << r.logical_wr_blks << "," << r.reqs_started << ","
+                         << std::setprecision(0) << r.logical_wr_blks << "," << r.window_logical_wr_blks << ","
+                         << r.reqs_arrived << "," << r.reqs_started << ","
                          << r.reqs_completed << "," << (r.overloaded ? 1 : 0) << "\n";
                 }
             }
@@ -608,7 +623,8 @@ int main() {
             const size_t NAIVE_IDX = 4;
             for (size_t pi = 0; pi < pols.size(); ++pi) {
                 const std::string& pname = pols[pi].first;
-                double m_ttft = 0, m_p99 = 0, m_tput = 0, m_bhr = 0, m_lwr = 0;
+                double m_ttft = 0, m_p99 = 0, m_tput = 0, m_bhr = 0, m_lwr = 0, m_wwr = 0;
+                double m_arr = 0, m_sta = 0, m_cmp = 0;
                 int collapses = 0, wins_vs_naive = 0;
                 std::vector<double> pooled, diffs;
                 for (int s = 0; s < SEEDS; ++s) {
@@ -618,13 +634,18 @@ int main() {
                     m_tput += r.completed_tput;
                     m_bhr += r.bhr;
                     m_lwr += r.logical_wr_blks;
+                    m_wwr += r.window_logical_wr_blks;
+                    m_arr += r.reqs_arrived;
+                    m_sta += r.reqs_started;
+                    m_cmp += r.reqs_completed;
                     if (r.overloaded) collapses++;
                     pooled.insert(pooled.end(), r.ttfts.begin(), r.ttfts.end());
                     double d = r.p99_ttft_ms - all_res[NAIVE_IDX][s].p99_ttft_ms;
                     diffs.push_back(d);
                     if (d < -1e-6) wins_vs_naive++;
                 }
-                m_ttft /= SEEDS; m_p99 /= SEEDS; m_tput /= SEEDS; m_bhr /= SEEDS; m_lwr /= SEEDS;
+                m_ttft /= SEEDS; m_p99 /= SEEDS; m_tput /= SEEDS; m_bhr /= SEEDS; m_lwr /= SEEDS; m_wwr /= SEEDS;
+                m_arr /= SEEDS; m_sta /= SEEDS; m_cmp /= SEEDS;
                 std::sort(pooled.begin(), pooled.end());
                 double pooled_p99 = pooled.empty() ? 0.0 : pooled[std::min(pooled.size() - 1, size_t(pooled.size() * 0.99))];
 
@@ -642,16 +663,57 @@ int main() {
                           << " Tput=" << std::setw(5) << std::setprecision(3) << m_tput << "r/s"
                           << " BHR=" << std::setw(5) << std::setprecision(1) << m_bhr << "%"
                           << " LogWr=" << std::setw(6) << std::setprecision(0) << m_lwr
+                          << " WinWr=" << std::setw(6) << std::setprecision(0) << m_wwr
                           << " Col=" << collapses << "/" << SEEDS
                           << " dP99=" << std::showpos << std::setprecision(0) << d_mean << "+-" << std::noshowpos << d_ci95 << "ms"
                           << " (wins=" << wins_vs_naive << "/20)\n";
 
-                csv << reg << "," << lam << "," << pname << ","
+                csv << reg << "," << std::fixed << std::setprecision(2) << lam << "," << pname << ","
                     << std::fixed << std::setprecision(2) << m_ttft << "," << m_p99 << "," << pooled_p99 << ","
                     << std::setprecision(4) << m_tput << "," << std::setprecision(2) << m_bhr << ","
-                    << std::setprecision(0) << m_lwr << "," << collapses << ","
+                    << std::setprecision(0) << m_lwr << "," << m_wwr << ","
+                    << std::setprecision(1) << m_arr << "," << m_sta << "," << m_cmp << ","
+                    << collapses << ","
                     << std::setprecision(2) << d_mean << "," << d_ci95 << "," << wins_vs_naive << "\n";
             }
+        }
+    }
+
+    // Write-contention service penalty sensitivity sweep at Bursty-NHPP, lambda=0.22
+    std::ofstream ccsv("results/closed_loop_contention_sweep.csv");
+    ccsv << "write_contention,policy,mean_ttft_ms,mean_seed_p99_ms,pooled_p99_ms,tput_rps,logical_wr_blks,paired_p99_diff_vs_naive_ms,paired_p99_ci95_vs_naive_ms\n";
+    std::vector<std::vector<ExogSession>> bursty22(SEEDS);
+    for (int s = 0; s < SEEDS; ++s) {
+        bursty22[s] = generate_exogenous_sessions(20261204ULL + s * 1337ULL + 99999, 0.22, HORIZON, true);
+    }
+    for (double wc : {0.0, 0.25, 0.50, 1.00}) {
+        std::vector<CLPolicyResult> r_naive(SEEDS), r_asym(SEEDS);
+        for (int s = 0; s < SEEDS; ++s) {
+            r_naive[s] = simulate_true_closed_loop(bursty22[s], CLPolicy::TWOTIER_NAIVE, HBM, T2, GAMMA, HORIZON, wc);
+            r_asym[s]  = simulate_true_closed_loop(bursty22[s], CLPolicy::ASYM_ANCHOR_2T, HBM, T2, GAMMA, HORIZON, wc);
+        }
+        for (int k = 0; k < 2; ++k) {
+            const auto& arr = (k == 0) ? r_naive : r_asym;
+            const std::string pn = (k == 0) ? "2T-Naive-LRU" : "AsymAnchor-2T";
+            double mt = 0, mp = 0, tput = 0, lwr = 0;
+            std::vector<double> pooled, diffs;
+            for (int s = 0; s < SEEDS; ++s) {
+                mt += arr[s].mean_ttft_ms; mp += arr[s].p99_ttft_ms;
+                tput += arr[s].completed_tput; lwr += arr[s].logical_wr_blks;
+                pooled.insert(pooled.end(), arr[s].ttfts.begin(), arr[s].ttfts.end());
+                diffs.push_back(arr[s].p99_ttft_ms - r_naive[s].p99_ttft_ms);
+            }
+            mt /= SEEDS; mp /= SEEDS; tput /= SEEDS; lwr /= SEEDS;
+            std::sort(pooled.begin(), pooled.end());
+            double pp99 = pooled.empty() ? 0.0 : pooled[std::min(pooled.size() - 1, size_t(pooled.size() * 0.99))];
+            double dm = std::accumulate(diffs.begin(), diffs.end(), 0.0) / SEEDS;
+            double dv = 0.0;
+            for (double d : diffs) dv += (d - dm) * (d - dm);
+            double dci = T_CRIT_19 * std::sqrt(dv / (SEEDS * (SEEDS - 1)));
+            ccsv << std::fixed << std::setprecision(2) << wc << "," << pn << ","
+                 << mt << "," << mp << "," << pp99 << ","
+                 << std::setprecision(4) << tput << "," << std::setprecision(0) << lwr << ","
+                 << std::setprecision(2) << dm << "," << dci << "\n";
         }
     }
     return 0;

@@ -11,115 +11,143 @@ storage_regime,Host-DRAM,freeinference-15k,"7. Ours: AsymAnchor-2T",92.7094,92.7
 storage_regime,Host-DRAM,chutes-15k,"6a. 2T-Naive (CK-LRU)",56.2291,56.2291,55.8574,18493,5322731,9021331.0
 storage_regime,Host-DRAM,chutes-15k,"6b. 2T-CK-LRU + Gate",56.0271,56.0271,55.5138,14159,5348822,8180622.0
 storage_regime,Host-DRAM,chutes-15k,"7. Ours: AsymAnchor-2T",63.1666,63.1666,62.8099,13908,5279044,8060644.0
-storage_regime,PM9C1a-NVMe,Mooncake-Conv,"6a. 2T-Naive (CK-LRU)",10.4458,10.4458,-11.2464,16127,241284,338046.0
-storage_regime,PM9C1a-NVMe,Mooncake-Conv,"6b. 2T-CK-LRU + Gate",16.9057,16.9057,9.2725,3207,77475,96717.0
-storage_regime,PM9C1a-NVMe,Mooncake-Conv,"7. Ours: AsymAnchor-2T",16.4288,16.4288,8.1573,3183,78600,97698.0
-storage_regime,PM9C1a-NVMe,Mooncake-Tool,"6a. 2T-Naive (CK-LRU)",37.6838,37.6838,20.5998,27646,241345,407221.0
-storage_regime,PM9C1a-NVMe,Mooncake-Tool,"6b. 2T-CK-LRU + Gate",41.3299,41.3299,33.8171,3998,108288,132276.0
-storage_regime,PM9C1a-NVMe,Mooncake-Tool,"7. Ours: AsymAnchor-2T",42.9197,42.9197,37.6753,2947,65995,83677.0
-storage_regime,PM9C1a-NVMe,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.2114,91.2114,86.8388,26134,3375631,8602431.0
-storage_regime,PM9C1a-NVMe,freeinference-15k,"6b. 2T-CK-LRU + Gate",91.6321,91.6321,86.7997,8232,2852478,4498878.0
-storage_regime,PM9C1a-NVMe,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0495,93.0495,90.1624,8534,2897353,4604153.0
-storage_regime,PM9C1a-NVMe,chutes-15k,"6a. 2T-Naive (CK-LRU)",56.2072,56.2072,47.1008,18496,5322211,9021411.0
-storage_regime,PM9C1a-NVMe,chutes-15k,"6b. 2T-CK-LRU + Gate",56.3422,56.3422,45.8319,9017,4990342,6793742.0
-storage_regime,PM9C1a-NVMe,chutes-15k,"7. Ours: AsymAnchor-2T",63.1690,63.1690,55.4047,9043,5034684,6843284.0
-storage_regime,HiWrite-NVMe,Mooncake-Conv,"6a. 2T-Naive (CK-LRU)",10.4458,10.4458,-44.2564,16127,241284,338046.0
-storage_regime,HiWrite-NVMe,Mooncake-Conv,"6b. 2T-CK-LRU + Gate",18.3165,18.3165,6.0543,2475,49540,64390.0
-storage_regime,HiWrite-NVMe,Mooncake-Conv,"7. Ours: AsymAnchor-2T",17.8198,17.8198,4.8225,2487,50799,65721.0
-storage_regime,HiWrite-NVMe,Mooncake-Tool,"6a. 2T-Naive (CK-LRU)",37.6838,37.6838,-5.6802,27646,241345,407221.0
-storage_regime,HiWrite-NVMe,Mooncake-Tool,"6b. 2T-CK-LRU + Gate",42.7503,42.7503,31.0852,2554,68961,84285.0
-storage_regime,HiWrite-NVMe,Mooncake-Tool,"7. Ours: AsymAnchor-2T",43.7632,43.7632,35.5779,2278,43522,57190.0
-storage_regime,HiWrite-NVMe,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.2114,91.2114,83.5536,26134,3375631,8602431.0
-storage_regime,HiWrite-NVMe,freeinference-15k,"6b. 2T-CK-LRU + Gate",91.5648,91.5648,85.2764,5201,2673058,3713258.0
-storage_regime,HiWrite-NVMe,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0220,93.0220,88.6624,5489,2661212,3759012.0
-storage_regime,HiWrite-NVMe,chutes-15k,"6a. 2T-Naive (CK-LRU)",56.2072,56.2072,34.5045,18496,5322211,9021411.0
-storage_regime,HiWrite-NVMe,chutes-15k,"6b. 2T-CK-LRU + Gate",55.7086,55.7086,37.1508,7131,4583264,6009464.0
-storage_regime,HiWrite-NVMe,chutes-15k,"7. Ours: AsymAnchor-2T",63.3322,63.3322,47.1874,6927,4590686,5976086.0
-gamma,64,freeinference-15k,"1. Align-Fixed (S=g)",72.0310,72.0310,72.0310,0,0,0.0
-gamma,64,chutes-15k,"1. Align-Fixed (S=g)",55.9656,55.9656,55.9656,0,0,0.0
-gamma,64,freeinference-15k,"3a. Turn-End-Only (LRU)",40.9494,40.9494,40.9494,0,0,0.0
-gamma,64,chutes-15k,"3a. Turn-End-Only (LRU)",27.5221,27.5221,27.5221,0,0,0.0
-gamma,64,freeinference-15k,"5. Ours: HybridAnchor-APL (1T)",79.6328,79.6328,79.6328,0,0,0.0
-gamma,64,chutes-15k,"5. Ours: HybridAnchor-APL (1T)",57.5795,57.5795,57.5795,0,0,0.0
-gamma,64,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.8002,91.8002,82.1784,25958,3016298,4677610.0
-gamma,64,chutes-15k,"6a. 2T-Naive (CK-LRU)",57.3897,57.3897,35.2092,18303,5052451,6223843.0
-gamma,64,freeinference-15k,"7. Ours: AsymAnchor-2T",93.5618,93.5618,86.2777,9181,2787631,3375215.0
-gamma,64,chutes-15k,"7. Ours: AsymAnchor-2T",65.5729,65.5729,45.5642,8503,4728913,5273105.0
+storage_regime,PM9C1a-NVMe,Mooncake-Conv,"6a. 2T-Naive (CK-LRU)",10.4458,10.4458,-12.5688,16127,241284,338046.0
+storage_regime,PM9C1a-NVMe,Mooncake-Conv,"6b. 2T-CK-LRU + Gate",16.9057,16.9057,8.7647,3207,77475,96717.0
+storage_regime,PM9C1a-NVMe,Mooncake-Conv,"7. Ours: AsymAnchor-2T",16.4288,16.4288,7.6021,3183,78600,97698.0
+storage_regime,PM9C1a-NVMe,Mooncake-Tool,"6a. 2T-Naive (CK-LRU)",37.6838,37.6838,19.6747,27646,241345,407221.0
+storage_regime,PM9C1a-NVMe,Mooncake-Tool,"6b. 2T-CK-LRU + Gate",41.3299,41.3299,33.3115,3998,108288,132276.0
+storage_regime,PM9C1a-NVMe,Mooncake-Tool,"7. Ours: AsymAnchor-2T",42.9197,42.9197,37.3242,2947,65995,83677.0
+storage_regime,PM9C1a-NVMe,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.2177,91.2177,86.5873,26135,3370469,8597469.0
+storage_regime,PM9C1a-NVMe,freeinference-15k,"6b. 2T-CK-LRU + Gate",91.6406,91.6406,86.3974,8105,2827146,4448146.0
+storage_regime,PM9C1a-NVMe,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0650,93.0650,89.9876,8422,2894673,4579073.0
+storage_regime,PM9C1a-NVMe,chutes-15k,"6a. 2T-Naive (CK-LRU)",56.2072,56.2072,46.5910,18496,5322211,9021411.0
+storage_regime,PM9C1a-NVMe,chutes-15k,"6b. 2T-CK-LRU + Gate",56.3099,56.3099,45.0830,8885,4966828,6743828.0
+storage_regime,PM9C1a-NVMe,chutes-15k,"7. Ours: AsymAnchor-2T",63.1051,63.1051,54.8305,8996,5027219,6826419.0
+storage_regime,HiWrite-NVMe,Mooncake-Conv,"6a. 2T-Naive (CK-LRU)",10.4458,10.4458,-47.5695,16127,241284,338046.0
+storage_regime,HiWrite-NVMe,Mooncake-Conv,"6b. 2T-CK-LRU + Gate",18.3165,18.3165,5.2607,2475,49540,64390.0
+storage_regime,HiWrite-NVMe,Mooncake-Conv,"7. Ours: AsymAnchor-2T",17.8198,17.8198,3.9752,2487,50799,65721.0
+storage_regime,HiWrite-NVMe,Mooncake-Tool,"6a. 2T-Naive (CK-LRU)",37.6838,37.6838,-8.0078,27646,241345,407221.0
+storage_regime,HiWrite-NVMe,Mooncake-Tool,"6b. 2T-CK-LRU + Gate",42.7503,42.7503,30.3054,2554,68961,84285.0
+storage_regime,HiWrite-NVMe,Mooncake-Tool,"7. Ours: AsymAnchor-2T",43.7632,43.7632,35.0460,2278,43522,57190.0
+storage_regime,HiWrite-NVMe,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.2177,91.2177,83.1747,26135,3370469,8597469.0
+storage_regime,HiWrite-NVMe,freeinference-15k,"6b. 2T-CK-LRU + Gate",91.5650,91.5650,84.8718,5190,2655747,3693747.0
+storage_regime,HiWrite-NVMe,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0235,93.0235,88.3863,5443,2657677,3746277.0
+storage_regime,HiWrite-NVMe,chutes-15k,"6a. 2T-Naive (CK-LRU)",56.2072,56.2072,33.3246,18496,5322211,9021411.0
+storage_regime,HiWrite-NVMe,chutes-15k,"6b. 2T-CK-LRU + Gate",55.6478,55.6478,35.7009,7138,4593212,6020812.0
+storage_regime,HiWrite-NVMe,chutes-15k,"7. Ours: AsymAnchor-2T",63.3275,63.3275,46.1635,6899,4592099,5971899.0
+gamma,64,freeinference-15k,"1. Align-Fixed (S=g)",33.5218,33.5218,33.5218,0,0,0.0
+gamma,64,chutes-15k,"1. Align-Fixed (S=g)",27.3741,27.3741,27.3741,0,0,0.0
+gamma,64,freeinference-15k,"3a. Turn-End-Only (LRU)",9.6901,9.6901,9.6901,0,0,0.0
+gamma,64,chutes-15k,"3a. Turn-End-Only (LRU)",16.2430,16.2430,16.2430,0,0,0.0
+gamma,64,freeinference-15k,"5. Ours: HybridAnchor-APL (1T)",36.4352,36.4352,36.4352,0,0,0.0
+gamma,64,chutes-15k,"5. Ours: HybridAnchor-APL (1T)",35.1601,35.1601,35.1601,0,0,0.0
+gamma,64,freeinference-15k,"6a. 2T-Naive (CK-LRU)",80.5728,80.5728,54.0188,24824,4259262,5847998.0
+gamma,64,chutes-15k,"6a. 2T-Naive (CK-LRU)",49.7948,49.7948,16.6446,19278,6283955,7517747.0
+gamma,64,freeinference-15k,"7. Ours: AsymAnchor-2T",84.2322,84.2322,61.9430,8232,3767314,4294162.0
+gamma,64,chutes-15k,"7. Ours: AsymAnchor-2T",51.8195,51.8195,22.7911,9271,5827522,6420866.0
 gamma,200,freeinference-15k,"1. Align-Fixed (S=g)",70.4216,70.4216,70.4216,0,0,0.0
 gamma,200,chutes-15k,"1. Align-Fixed (S=g)",53.4486,53.4486,53.4486,0,0,0.0
 gamma,200,freeinference-15k,"3a. Turn-End-Only (LRU)",36.5958,36.5958,36.5958,0,0,0.0
 gamma,200,chutes-15k,"3a. Turn-End-Only (LRU)",27.2343,27.2343,27.2343,0,0,0.0
 gamma,200,freeinference-15k,"5. Ours: HybridAnchor-APL (1T)",78.6468,78.6468,78.6468,0,0,0.0
 gamma,200,chutes-15k,"5. Ours: HybridAnchor-APL (1T)",54.6011,54.6011,54.6011,0,0,0.0
-gamma,200,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.2114,91.2114,86.8388,26134,3375631,8602431.0
-gamma,200,chutes-15k,"6a. 2T-Naive (CK-LRU)",56.2072,56.2072,47.1008,18496,5322211,9021411.0
-gamma,200,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0495,93.0495,90.1624,8534,2897353,4604153.0
-gamma,200,chutes-15k,"7. Ours: AsymAnchor-2T",63.1690,63.1690,55.4047,9043,5034684,6843284.0
-gamma,384,freeinference-15k,"1. Align-Fixed (S=g)",68.9283,68.9283,68.9283,0,0,0.0
-gamma,384,chutes-15k,"1. Align-Fixed (S=g)",50.0729,50.0729,50.0729,0,0,0.0
-gamma,384,freeinference-15k,"3a. Turn-End-Only (LRU)",32.7216,32.7216,32.7216,0,0,0.0
-gamma,384,chutes-15k,"3a. Turn-End-Only (LRU)",26.0162,26.0162,26.0162,0,0,0.0
-gamma,384,freeinference-15k,"5. Ours: HybridAnchor-APL (1T)",77.5055,77.5055,77.5055,0,0,0.0
-gamma,384,chutes-15k,"5. Ours: HybridAnchor-APL (1T)",50.6957,50.6957,50.6957,0,0,0.0
-gamma,384,freeinference-15k,"6a. 2T-Naive (CK-LRU)",90.1087,90.1087,86.9906,26305,4051683,14152803.0
-gamma,384,chutes-15k,"6a. 2T-Naive (CK-LRU)",53.4606,53.4606,47.3345,18850,5650559,12888959.0
-gamma,384,freeinference-15k,"7. Ours: AsymAnchor-2T",92.3667,92.3667,90.4471,8491,3158565,6419109.0
-gamma,384,chutes-15k,"7. Ours: AsymAnchor-2T",60.2514,60.2514,55.3902,9005,5191375,8649295.0
+gamma,200,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.2177,91.2177,86.5873,26135,3370469,8597469.0
+gamma,200,chutes-15k,"6a. 2T-Naive (CK-LRU)",56.2072,56.2072,46.5910,18496,5322211,9021411.0
+gamma,200,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0650,93.0650,89.9876,8422,2894673,4579073.0
+gamma,200,chutes-15k,"7. Ours: AsymAnchor-2T",63.1051,63.1051,54.8305,8996,5027219,6826419.0
+gamma,384,freeinference-15k,"1. Align-Fixed (S=g)",85.0457,85.0457,85.0457,0,0,0.0
+gamma,384,chutes-15k,"1. Align-Fixed (S=g)",53.8667,53.8667,53.8667,0,0,0.0
+gamma,384,freeinference-15k,"3a. Turn-End-Only (LRU)",47.8922,47.8922,47.8922,0,0,0.0
+gamma,384,chutes-15k,"3a. Turn-End-Only (LRU)",27.9720,27.9720,27.9720,0,0,0.0
+gamma,384,freeinference-15k,"5. Ours: HybridAnchor-APL (1T)",90.4843,90.4843,90.4843,0,0,0.0
+gamma,384,chutes-15k,"5. Ours: HybridAnchor-APL (1T)",56.9685,56.9685,56.9685,0,0,0.0
+gamma,384,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.6042,91.6042,89.4896,26042,3133492,13133620.0
+gamma,384,chutes-15k,"6a. 2T-Naive (CK-LRU)",58.0866,58.0866,52.2711,18263,4913679,11926671.0
+gamma,384,freeinference-15k,"7. Ours: AsymAnchor-2T",93.2861,93.2861,92.1260,8028,2754042,5836794.0
+gamma,384,chutes-15k,"7. Ours: AsymAnchor-2T",64.4445,64.4445,59.8780,8701,4669932,8011116.0
 anchor_mult,0.5,freeinference-15k,"5. Ours: HybridAnchor-APL (1T)",68.2762,68.2762,68.2762,0,0,0.0
 anchor_mult,0.5,chutes-15k,"5. Ours: HybridAnchor-APL (1T)",51.1442,51.1442,51.1442,0,0,0.0
-anchor_mult,0.5,freeinference-15k,"7. Ours: AsymAnchor-2T",93.3307,93.3307,90.1820,9274,2901490,4756290.0
-anchor_mult,0.5,chutes-15k,"7. Ours: AsymAnchor-2T",62.0059,62.0059,54.3460,8447,4908382,6597782.0
+anchor_mult_holdout,0.5,freeinference-holdout,"5. Ours: HybridAnchor-APL (1T)",69.6000,69.6000,69.6000,0,0,0.0
+anchor_mult_holdout,0.5,chutes-holdout,"5. Ours: HybridAnchor-APL (1T)",34.4810,34.4810,34.4810,0,0,0.0
+anchor_mult,0.5,freeinference-15k,"7. Ours: AsymAnchor-2T",93.3229,93.3229,89.9834,9167,2899648,4733048.0
+anchor_mult,0.5,chutes-15k,"7. Ours: AsymAnchor-2T",61.9080,61.9080,53.7414,8381,4904043,6580243.0
+anchor_mult_holdout,0.5,freeinference-holdout,"7. Ours: AsymAnchor-2T",93.5854,93.5854,90.2548,4273,1162083,2016683.0
+anchor_mult_holdout,0.5,chutes-holdout,"7. Ours: AsymAnchor-2T",52.3560,52.3560,42.6074,4487,2663271,3560671.0
 anchor_mult,1.0,freeinference-15k,"5. Ours: HybridAnchor-APL (1T)",75.9613,75.9613,75.9613,0,0,0.0
 anchor_mult,1.0,chutes-15k,"5. Ours: HybridAnchor-APL (1T)",53.9330,53.9330,53.9330,0,0,0.0
-anchor_mult,1.0,freeinference-15k,"7. Ours: AsymAnchor-2T",93.1683,93.1683,90.2331,8727,2892962,4638362.0
-anchor_mult,1.0,chutes-15k,"7. Ours: AsymAnchor-2T",63.1332,63.1332,55.4247,8791,4989930,6748130.0
+anchor_mult_holdout,1.0,freeinference-holdout,"5. Ours: HybridAnchor-APL (1T)",76.6461,76.6461,76.6461,0,0,0.0
+anchor_mult_holdout,1.0,chutes-holdout,"5. Ours: HybridAnchor-APL (1T)",38.8485,38.8485,38.8485,0,0,0.0
+anchor_mult,1.0,freeinference-15k,"7. Ours: AsymAnchor-2T",93.1514,93.1514,90.0152,8615,2895524,4618524.0
+anchor_mult,1.0,chutes-15k,"7. Ours: AsymAnchor-2T",63.1284,63.1284,54.9469,8670,4970095,6704095.0
+anchor_mult_holdout,1.0,freeinference-holdout,"7. Ours: AsymAnchor-2T",93.4273,93.4273,90.2064,4395,1225191,2104191.0
+anchor_mult_holdout,1.0,chutes-holdout,"7. Ours: AsymAnchor-2T",54.3888,54.3888,44.5817,4621,2764310,3688510.0
 anchor_mult,1.5,freeinference-15k,"5. Ours: HybridAnchor-APL (1T)",78.6468,78.6468,78.6468,0,0,0.0
 anchor_mult,1.5,chutes-15k,"5. Ours: HybridAnchor-APL (1T)",54.6011,54.6011,54.6011,0,0,0.0
-anchor_mult,1.5,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0495,93.0495,90.1624,8534,2897353,4604153.0
-anchor_mult,1.5,chutes-15k,"7. Ours: AsymAnchor-2T",63.1690,63.1690,55.4047,9043,5034684,6843284.0
+anchor_mult_holdout,1.5,freeinference-holdout,"5. Ours: HybridAnchor-APL (1T)",79.0446,79.0446,79.0446,0,0,0.0
+anchor_mult_holdout,1.5,chutes-holdout,"5. Ours: HybridAnchor-APL (1T)",40.1890,40.1890,40.1890,0,0,0.0
+anchor_mult,1.5,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0650,93.0650,89.9876,8422,2894673,4579073.0
+anchor_mult,1.5,chutes-15k,"7. Ours: AsymAnchor-2T",63.1051,63.1051,54.8305,8996,5027219,6826419.0
+anchor_mult_holdout,1.5,freeinference-holdout,"7. Ours: AsymAnchor-2T",93.3547,93.3547,90.1886,4316,1225704,2088904.0
+anchor_mult_holdout,1.5,chutes-holdout,"7. Ours: AsymAnchor-2T",54.1426,54.1426,44.1455,4878,2859862,3835462.0
 anchor_mult,2.0,freeinference-15k,"5. Ours: HybridAnchor-APL (1T)",80.1402,80.1402,80.1402,0,0,0.0
 anchor_mult,2.0,chutes-15k,"5. Ours: HybridAnchor-APL (1T)",54.0178,54.0178,54.0178,0,0,0.0
-anchor_mult,2.0,freeinference-15k,"7. Ours: AsymAnchor-2T",92.9718,92.9718,90.1015,8425,2897218,4582218.0
-anchor_mult,2.0,chutes-15k,"7. Ours: AsymAnchor-2T",62.6547,62.6547,54.9180,8944,5022225,6811025.0
+anchor_mult_holdout,2.0,freeinference-holdout,"5. Ours: HybridAnchor-APL (1T)",80.1190,80.1190,80.1190,0,0,0.0
+anchor_mult_holdout,2.0,chutes-holdout,"5. Ours: HybridAnchor-APL (1T)",39.3380,39.3380,39.3380,0,0,0.0
+anchor_mult,2.0,freeinference-15k,"7. Ours: AsymAnchor-2T",92.9743,92.9743,89.9270,8303,2889775,4550375.0
+anchor_mult,2.0,chutes-15k,"7. Ours: AsymAnchor-2T",62.6092,62.6092,54.3635,8896,5016204,6795404.0
+anchor_mult_holdout,2.0,freeinference-holdout,"7. Ours: AsymAnchor-2T",93.2715,93.2715,90.1221,4270,1224242,2078242.0
+anchor_mult_holdout,2.0,chutes-holdout,"7. Ours: AsymAnchor-2T",53.7269,53.7269,43.6089,5087,2891101,3908501.0
 anchor_mult,3.0,freeinference-15k,"5. Ours: HybridAnchor-APL (1T)",80.7728,80.7728,80.7728,0,0,0.0
 anchor_mult,3.0,chutes-15k,"5. Ours: HybridAnchor-APL (1T)",53.1420,53.1420,53.1420,0,0,0.0
-anchor_mult,3.0,freeinference-15k,"7. Ours: AsymAnchor-2T",92.8181,92.8181,89.9654,8324,2891179,4555979.0
-anchor_mult,3.0,chutes-15k,"7. Ours: AsymAnchor-2T",61.6581,61.6581,53.9610,8788,5013262,6770862.0
+anchor_mult_holdout,3.0,freeinference-holdout,"5. Ours: HybridAnchor-APL (1T)",80.3641,80.3641,80.3641,0,0,0.0
+anchor_mult_holdout,3.0,chutes-holdout,"5. Ours: HybridAnchor-APL (1T)",38.1205,38.1205,38.1205,0,0,0.0
+anchor_mult,3.0,freeinference-15k,"7. Ours: AsymAnchor-2T",92.8271,92.8271,89.7884,8203,2881454,4522054.0
+anchor_mult,3.0,chutes-15k,"7. Ours: AsymAnchor-2T",61.6725,61.6725,53.4698,8735,5011892,6758892.0
+anchor_mult_holdout,3.0,freeinference-holdout,"7. Ours: AsymAnchor-2T",93.1204,93.1204,89.9871,4230,1224652,2070652.0
+anchor_mult_holdout,3.0,chutes-holdout,"7. Ours: AsymAnchor-2T",52.4496,52.4496,42.2609,5190,2925170,3963170.0
+movement_isolation,PM9C1a-NVMe,freeinference-15k,"AsymAnchor-2T (Ckpt-First)",93.0650,93.0650,89.9876,8422,2894673,4579073.0
+movement_isolation,PM9C1a-NVMe,freeinference-15k,"AsymAnchor-2T (KV-First)",92.9982,92.9982,89.8802,8405,2892428,4573428.0
+movement_isolation,PM9C1a-NVMe,chutes-15k,"AsymAnchor-2T (Ckpt-First)",63.1051,63.1051,54.8305,8996,5027219,6826419.0
+movement_isolation,PM9C1a-NVMe,chutes-15k,"AsymAnchor-2T (KV-First)",63.0681,63.0681,54.7712,8988,5030222,6827822.0
+movement_isolation,Host-DRAM,freeinference-15k,"AsymAnchor-2T (Ckpt-First)",92.7094,92.7094,92.5590,18103,3284646,6905246.0
+movement_isolation,Host-DRAM,freeinference-15k,"AsymAnchor-2T (KV-First)",92.7422,92.7422,92.5882,18117,3249358,6872758.0
+movement_isolation,Host-DRAM,chutes-15k,"AsymAnchor-2T (Ckpt-First)",63.1666,63.1666,62.8099,13908,5279044,8060644.0
+movement_isolation,Host-DRAM,chutes-15k,"AsymAnchor-2T (KV-First)",63.1469,63.1469,62.7874,13906,5280113,8061313.0
 beta,0,freeinference-15k,"1. Align-Fixed (S=g)",70.4216,70.4216,70.4216,0,0,0.0
 beta,0,chutes-15k,"1. Align-Fixed (S=g)",53.4486,53.4486,53.4486,0,0,0.0
 beta,0,freeinference-15k,"3a. Turn-End-Only (LRU)",36.5958,36.5958,36.5958,0,0,0.0
 beta,0,chutes-15k,"3a. Turn-End-Only (LRU)",27.2343,27.2343,27.2343,0,0,0.0
 beta,0,freeinference-15k,"5. Ours: HybridAnchor-APL (1T)",78.6468,78.6468,78.6468,0,0,0.0
 beta,0,chutes-15k,"5. Ours: HybridAnchor-APL (1T)",54.6011,54.6011,54.6011,0,0,0.0
-beta,0,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.2114,91.2114,86.8388,26134,3375631,8602431.0
-beta,0,chutes-15k,"6a. 2T-Naive (CK-LRU)",56.2072,56.2072,47.1008,18496,5322211,9021411.0
-beta,0,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0495,93.0495,90.1624,8534,2897353,4604153.0
-beta,0,chutes-15k,"7. Ours: AsymAnchor-2T",63.1690,63.1690,55.4047,9043,5034684,6843284.0
+beta,0,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.2177,91.2177,86.5873,26135,3370469,8597469.0
+beta,0,chutes-15k,"6a. 2T-Naive (CK-LRU)",56.2072,56.2072,46.5910,18496,5322211,9021411.0
+beta,0,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0650,93.0650,89.9876,8422,2894673,4579073.0
+beta,0,chutes-15k,"7. Ours: AsymAnchor-2T",63.1051,63.1051,54.8305,8996,5027219,6826419.0
 beta,0.0002,freeinference-15k,"1. Align-Fixed (S=g)",70.4216,67.8844,67.8844,0,0,0.0
 beta,0.0002,chutes-15k,"1. Align-Fixed (S=g)",53.4486,55.0462,55.0462,0,0,0.0
 beta,0.0002,freeinference-15k,"3a. Turn-End-Only (LRU)",36.5872,35.2944,35.2944,0,0,0.0
 beta,0.0002,chutes-15k,"3a. Turn-End-Only (LRU)",27.2343,28.9405,28.9405,0,0,0.0
 beta,0.0002,freeinference-15k,"5. Ours: HybridAnchor-APL (1T)",78.6071,77.2727,77.2727,0,0,0.0
 beta,0.0002,chutes-15k,"5. Ours: HybridAnchor-APL (1T)",54.1992,55.8143,55.8143,0,0,0.0
-beta,0.0002,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.2030,90.9184,88.3250,26134,3380090,8606890.0
-beta,0.0002,chutes-15k,"6a. 2T-Naive (CK-LRU)",56.1980,57.3205,49.9865,18497,5322046,9021446.0
-beta,0.0002,freeinference-15k,"7. Ours: AsymAnchor-2T",92.9608,92.7152,90.9254,11121,3020401,5244601.0
-beta,0.0002,chutes-15k,"7. Ours: AsymAnchor-2T",63.1340,63.9753,57.5492,9721,5109808,7054008.0
+beta,0.0002,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.2028,90.9189,88.1752,26135,3379426,8606426.0
+beta,0.0002,chutes-15k,"6a. 2T-Naive (CK-LRU)",56.1822,57.3059,49.5633,18497,5321860,9021260.0
+beta,0.0002,freeinference-15k,"7. Ours: AsymAnchor-2T",92.9796,92.7413,90.8430,11024,3007819,5212619.0
+beta,0.0002,chutes-15k,"7. Ours: AsymAnchor-2T",63.1322,63.9769,57.1288,9671,5108952,7043152.0
 beta,0.002,freeinference-15k,"1. Align-Fixed (S=g)",70.4216,64.9829,64.9829,0,0,0.0
 beta,0.002,chutes-15k,"1. Align-Fixed (S=g)",53.4486,59.2550,59.2550,0,0,0.0
 beta,0.002,freeinference-15k,"3a. Turn-End-Only (LRU)",36.7275,34.2149,34.2149,0,0,0.0
 beta,0.002,chutes-15k,"3a. Turn-End-Only (LRU)",27.2343,33.4353,33.4353,0,0,0.0
 beta,0.002,freeinference-15k,"5. Ours: HybridAnchor-APL (1T)",78.2343,76.0510,76.0510,0,0,0.0
 beta,0.002,chutes-15k,"5. Ours: HybridAnchor-APL (1T)",52.0684,59.4690,59.4690,0,0,0.0
-beta,0.002,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.2179,90.6035,90.0470,26134,3371426,8598226.0
-beta,0.002,chutes-15k,"6a. 2T-Naive (CK-LRU)",56.2341,60.3034,57.6362,18496,5322501,9021701.0
-beta,0.002,freeinference-15k,"7. Ours: AsymAnchor-2T",92.7312,92.2398,91.8276,15501,3196385,6296585.0
-beta,0.002,chutes-15k,"7. Ours: AsymAnchor-2T",62.9058,66.2140,63.7024,11222,5180716,7425116.0
-p_prior,0.01,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0848,93.0848,90.3404,7360,2575300,4047300.0
-p_prior,0.01,chutes-15k,"7. Ours: AsymAnchor-2T",63.4703,63.4703,57.7252,6566,3342652,4655852.0
-p_prior,0.05,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0747,93.0747,90.2830,7539,2694178,4201978.0
-p_prior,0.05,chutes-15k,"7. Ours: AsymAnchor-2T",63.5485,63.5485,56.2669,7871,4641353,6215553.0
-p_prior,0.1,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0662,93.0662,90.2418,7853,2773442,4344042.0
-p_prior,0.1,chutes-15k,"7. Ours: AsymAnchor-2T",63.1011,63.1011,55.6016,8291,4878071,6536271.0
-p_prior,0.25,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0333,93.0333,90.0996,9293,2984203,4842803.0
-p_prior,0.25,chutes-15k,"7. Ours: AsymAnchor-2T",63.1695,63.1695,55.1865,9833,5150302,7116902.0
+beta,0.002,freeinference-15k,"6a. 2T-Naive (CK-LRU)",91.2100,90.5987,90.0102,26136,3375160,8602360.0
+beta,0.002,chutes-15k,"6a. 2T-Naive (CK-LRU)",56.1841,60.2699,57.4551,18498,5322431,9022031.0
+beta,0.002,freeinference-15k,"7. Ours: AsymAnchor-2T",92.7463,92.2685,91.8316,15463,3185960,6278560.0
+beta,0.002,chutes-15k,"7. Ours: AsymAnchor-2T",62.8865,66.1963,63.5311,11194,5177592,7416392.0
+p_prior,0.01,freeinference-15k,"7. Ours: AsymAnchor-2T",93.1033,93.1033,90.1785,7260,2571048,4023048.0
+p_prior,0.01,chutes-15k,"7. Ours: AsymAnchor-2T",63.4344,63.4344,57.2982,6517,3343143,4646543.0
+p_prior,0.05,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0906,93.0906,90.1152,7441,2690497,4178697.0
+p_prior,0.05,chutes-15k,"7. Ours: AsymAnchor-2T",63.4894,63.4894,55.7330,7818,4639855,6203455.0
+p_prior,0.1,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0853,93.0853,90.0720,7749,2769813,4319613.0
+p_prior,0.1,chutes-15k,"7. Ours: AsymAnchor-2T",63.0304,63.0304,55.0237,8233,4882142,6528742.0
+p_prior,0.25,freeinference-15k,"7. Ours: AsymAnchor-2T",93.0635,93.0635,89.9316,9179,2976022,4811822.0
+p_prior,0.25,chutes-15k,"7. Ours: AsymAnchor-2T",63.0918,63.0918,54.5920,9778,5147167,7102767.0

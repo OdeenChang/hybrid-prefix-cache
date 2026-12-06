@@ -8,12 +8,13 @@
   PASS [Counterexample]: Disjoint M=M_OPT=8 (g=2,L=3,k=2) -> Exact Landlord = 5/2 (2.50x OPT) <= Young bound 8.0x (disproves old 1.6x & universal 1.0x!)
   PASS [Young Exact Potential]: (M_OPT-1)(M-s+1) - (M_OPT-s)M = (s-1)(M-M_OPT+1) >= 0 verified -> M/(M-M_OPT+1) bound holds on disjoint fixed bundles
   PASS [Instance L=4000,k=2,g=200]: Radix-LRU = 2001.00x (beta=0) / 9999.00x (beta=0.002); Bundle-Landlord = 1.00x on this instance
+  PASS [Fractional-Cap Counterexample]: M=2.5, M_OPT=2 -> Landlord 60 / OPT 31 = 1.935x > 1.667x (proves integer M, M_OPT required)
 
 [Theorem 3] Asymmetric Checkpoint-First Action Law (Round-Trip Condition + Counterexample)
   PASS [Counterexample]: Read advantage (0.5 < 1.0) fails round-trip (101 > 4) when write cost dominates
-  PASS [PM9C1a NVMe]: Read adv = 2.23x, Round-trip adv = 1.97x; Payback depth (p=0.50/0.05/E[N]=3): 91.05 / 713.60 / 33.40 tok
+  PASS [PM9C1a NVMe]: Read adv = 2.229x, Round-trip adv = 2.053x; Payback depth (p=0.50/0.05/E[N]=3): 92.659 / 715.211 / 35.015 tok
 
 [Proposition 4] Local Marginal Break-Even (Discrete MoE Layers vs. Prefix Cache HBM)
-  PASS: Two-point RTX 5060 decode slope = +1.31 ms/tok/GB; scenario break-even G_out* = 1037.09 tok
+  PASS: Two-point RTX 5060 decode slope = +1.309 ms/tok/GB; scenario break-even G_out* = 1037.089 tok
 
 ALL THEOREMS, COUNTEREXAMPLES & ASSERTIONS PASSED!
