@@ -1,0 +1,5 @@
+policy,reqs,token_hit_rate_pct,total_cache_tok,total_prompt_tok,mean_ttft_ms,p50_ttft_ms,p95_ttft_ms,nvme_writes_mib,nvme_reads_mib,num_saves,num_restores,mean_save_ms,mean_restore_ms
+No-Cache,12,0.0,0,9780,40162.5,49785.44,58019.43,0.0,0.0,0,0,0.0,0.0
+Align-Fixed,12,0.0,0,9780,39611.71,49163.15,58174.18,0.0,0.0,0,0,0.0,0.0
+2T-Naive,12,21.21,2074,7706,30504.43,46941.18,48514.19,1642.07,279.56,12,2,497.45,195.7
+AsymAnchor-2T,12,60.3,5902,3886,17864.05,15111.36,52099.97,556.97,834.37,4,6,421.32,386.16
