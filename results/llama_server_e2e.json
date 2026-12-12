@@ -1,25 +1,28 @@
 {
   "engine": "llama.cpp b12973 (CUDA 12.8)",
-  "model": "Qwen4-35B-A3B-UD-IQ2_XXS (30 Gated DeltaNet + 10 QSA, Q8_0 KV, --ctx-checkpoints 1)",
-  "hardware": "NVIDIA GeForce RTX 5060 Laptop 8GB + i7-14650HX + Samsung PM9C1a NVMe",
-  "cold_nvme_restore": "POSIX_FADV_DONTNEED before every /slots/0?action=restore",
-  "workload": "12 requests (2 sessions x [turn1, turn2_linear, forkA, forkB] + 4 interleaved one-hit noise)",
+  "model": "Qwen4-35B-A3B-UD-IQ2_XXS (30 Gated DeltaNet + 10 QSA, 13/41 MoE GPU, Q8_0 KV, --ctx-checkpoints 1)",
+  "hardware": "NVIDIA GeForce RTX 5060 Laptop 8GB + i7-14650HX + 14 GiB RAM (0 swap) + Samsung PM9C1a NVMe",
+  "cold_nvme_restore": "POSIX_FADV_DONTNEED before every /slots/0?action=restore (fresh llama-server per policy)",
+  "workload": "18 requests (3 sessions x [turn1, turn2_linear, forkA, forkB] + 6 interleaved one-hit noise)",
   "results": [
     {
       "policy": "No-Cache",
-      "reqs": 12,
+      "reqs": 18,
       "token_hit_rate_pct": 0.0,
       "total_cache_tok": 0,
-      "total_prompt_tok": 9780,
-      "mean_ttft_ms": 40162.5,
-      "p50_ttft_ms": 49785.44,
-      "p95_ttft_ms": 58019.43,
+      "total_prompt_tok": 14680,
+      "mean_ttft_ms": 12467.99,
+      "p50_ttft_ms": 15886.66,
+      "p95_ttft_ms": 18068.37,
+      "mean_fork_ttft_ms": 15978.36,
+      "total_wall_s": 236.94,
       "nvme_writes_mib": 0.0,
       "nvme_reads_mib": 0.0,
       "num_saves": 0,
       "num_restores": 0,
       "mean_save_ms": 0.0,
       "mean_restore_ms": 0.0,
+      "output_exact_match_pct": 100.0,
       "per_req": [
         {
           "req_id": "s0_t1",
@@ -28,9 +31,8 @@
           "cache_n": 0,
           "prompt_n": 1041,
           "restore_ms": 0.0,
-          "prompt_ms": 50830.66,
-          "ttft_ms": 50830.66,
-          "saved_nvme": false
+          "prompt_ms": 13790.99,
+          "ttft_ms": 13790.99
         },
         {
           "req_id": "noise_0",
@@ -39,9 +41,8 @@
           "cache_n": 0,
           "prompt_n": 292,
           "restore_ms": 0.0,
-          "prompt_ms": 17043.43,
-          "ttft_ms": 17043.43,
-          "saved_nvme": false
+          "prompt_ms": 4166.52,
+          "ttft_ms": 4166.52
         },
         {
           "req_id": "s0_t2",
@@ -50,9 +51,8 @@
           "cache_n": 0,
           "prompt_n": 1149,
           "restore_ms": 0.0,
-          "prompt_ms": 58019.43,
-          "ttft_ms": 58019.43,
-          "saved_nvme": false
+          "prompt_ms": 17154.21,
+          "ttft_ms": 17154.21
         },
         {
           "req_id": "noise_1",
@@ -61,9 +61,8 @@
           "cache_n": 0,
           "prompt_n": 312,
           "restore_ms": 0.0,
-          "prompt_ms": 16164.35,
-          "ttft_ms": 16164.35,
-          "saved_nvme": false
+          "prompt_ms": 5081.69,
+          "ttft_ms": 5081.69
         },
         {
           "req_id": "s0_t3_fork",
@@ -72,9 +71,8 @@
           "cache_n": 0,
           "prompt_n": 1049,
           "restore_ms": 0.0,
-          "prompt_ms": 49304.34,
-          "ttft_ms": 49304.34,
-          "saved_nvme": false
+          "prompt_ms": 16151.23,
+          "ttft_ms": 16151.23
         },
         {
           "req_id": "s0_t4_fork",
@@ -83,9 +81,8 @@
           "cache_n": 0,
           "prompt_n": 1037,
           "restore_ms": 0.0,
-          "prompt_ms": 49785.44,
-          "ttft_ms": 49785.44,
-          "saved_nvme": false
+          "prompt_ms": 15886.66,
+          "ttft_ms": 15886.66
         },
         {
           "req_id": "s1_t1",
@@ -94,9 +91,8 @@
           "cache_n": 0,
           "prompt_n": 1041,
           "restore_ms": 0.0,
-          "prompt_ms": 51944.56,
-          "ttft_ms": 51944.56,
-          "saved_nvme": false
+          "prompt_ms": 15992.48,
+          "ttft_ms": 15992.48
         },
         {
           "req_id": "noise_2",
@@ -105,9 +101,8 @@
           "cache_n": 0,
           "prompt_n": 312,
           "restore_ms": 0.0,
-          "prompt_ms": 16959.44,
-          "ttft_ms": 16959.44,
-          "saved_nvme": false
+          "prompt_ms": 5068.04,
+          "ttft_ms": 5068.04
         },
         {
           "req_id": "s1_t2",
@@ -116,9 +111,8 @@
           "cache_n": 0,
           "prompt_n": 1149,
           "restore_ms": 0.0,
-          "prompt_ms": 55682.26,
-          "ttft_ms": 55682.26,
-          "saved_nvme": false
+          "prompt_ms": 18068.37,
+          "ttft_ms": 18068.37
         },
         {
           "req_id": "noise_3",
@@ -127,9 +121,8 @@
           "cache_n": 0,
           "prompt_n": 312,
           "restore_ms": 0.0,
-          "prompt_ms": 16287.83,
-          "ttft_ms": 16287.83,
-          "saved_nvme": false
+          "prompt_ms": 5107.4,
+          "ttft_ms": 5107.4
         },
         {
           "req_id": "s1_t3_fork",
@@ -138,9 +131,8 @@
           "cache_n": 0,
           "prompt_n": 1049,
           "restore_ms": 0.0,
-          "prompt_ms": 49697.74,
-          "ttft_ms": 49697.74,
-          "saved_nvme": false
+          "prompt_ms": 16071.44,
+          "ttft_ms": 16071.44
         },
         {
           "req_id": "s1_t4_fork",
@@ -149,27 +141,89 @@
           "cache_n": 0,
           "prompt_n": 1037,
           "restore_ms": 0.0,
-          "prompt_ms": 50230.48,
-          "ttft_ms": 50230.48,
-          "saved_nvme": false
+          "prompt_ms": 15857.27,
+          "ttft_ms": 15857.27
+        },
+        {
+          "req_id": "s2_t1",
+          "kind": "turn1",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1041,
+          "restore_ms": 0.0,
+          "prompt_ms": 15912.9,
+          "ttft_ms": 15912.9
+        },
+        {
+          "req_id": "noise_4",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 312,
+          "restore_ms": 0.0,
+          "prompt_ms": 5076.35,
+          "ttft_ms": 5076.35
+        },
+        {
+          "req_id": "s2_t2",
+          "kind": "turn2_linear",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1149,
+          "restore_ms": 0.0,
+          "prompt_ms": 18035.04,
+          "ttft_ms": 18035.04
+        },
+        {
+          "req_id": "noise_5",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 312,
+          "restore_ms": 0.0,
+          "prompt_ms": 5099.71,
+          "ttft_ms": 5099.71
+        },
+        {
+          "req_id": "s2_t3_fork",
+          "kind": "fork",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1049,
+          "restore_ms": 0.0,
+          "prompt_ms": 16107.96,
+          "ttft_ms": 16107.96
+        },
+        {
+          "req_id": "s2_t4_fork",
+          "kind": "fork",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1037,
+          "restore_ms": 0.0,
+          "prompt_ms": 15795.6,
+          "ttft_ms": 15795.6
         }
       ]
     },
     {
-      "policy": "Align-Fixed",
-      "reqs": 12,
+      "policy": "Align-Fixed-2048",
+      "reqs": 18,
       "token_hit_rate_pct": 0.0,
       "total_cache_tok": 0,
-      "total_prompt_tok": 9780,
-      "mean_ttft_ms": 39611.71,
-      "p50_ttft_ms": 49163.15,
-      "p95_ttft_ms": 58174.18,
+      "total_prompt_tok": 14680,
+      "mean_ttft_ms": 12767.92,
+      "p50_ttft_ms": 15923.94,
+      "p95_ttft_ms": 18408.23,
+      "mean_fork_ttft_ms": 16028.63,
+      "total_wall_s": 242.78,
       "nvme_writes_mib": 0.0,
       "nvme_reads_mib": 0.0,
       "num_saves": 0,
       "num_restores": 0,
       "mean_save_ms": 0.0,
       "mean_restore_ms": 0.0,
+      "output_exact_match_pct": 100.0,
       "per_req": [
         {
           "req_id": "s0_t1",
@@ -178,9 +232,8 @@
           "cache_n": 0,
           "prompt_n": 1041,
           "restore_ms": 0.0,
-          "prompt_ms": 49063.43,
-          "ttft_ms": 49063.43,
-          "saved_nvme": false
+          "prompt_ms": 16466.94,
+          "ttft_ms": 16466.94
         },
         {
           "req_id": "noise_0",
@@ -189,9 +242,8 @@
           "cache_n": 0,
           "prompt_n": 292,
           "restore_ms": 0.0,
-          "prompt_ms": 15842.08,
-          "ttft_ms": 15842.08,
-          "saved_nvme": false
+          "prompt_ms": 4863.65,
+          "ttft_ms": 4863.65
         },
         {
           "req_id": "s0_t2",
@@ -200,9 +252,8 @@
           "cache_n": 0,
           "prompt_n": 1149,
           "restore_ms": 0.0,
-          "prompt_ms": 58174.18,
-          "ttft_ms": 58174.18,
-          "saved_nvme": false
+          "prompt_ms": 18242.94,
+          "ttft_ms": 18242.94
         },
         {
           "req_id": "noise_1",
@@ -211,9 +262,8 @@
           "cache_n": 0,
           "prompt_n": 312,
           "restore_ms": 0.0,
-          "prompt_ms": 15652.31,
-          "ttft_ms": 15652.31,
-          "saved_nvme": false
+          "prompt_ms": 5117.7,
+          "ttft_ms": 5117.7
         },
         {
           "req_id": "s0_t3_fork",
@@ -222,9 +272,8 @@
           "cache_n": 0,
           "prompt_n": 1049,
           "restore_ms": 0.0,
-          "prompt_ms": 49163.15,
-          "ttft_ms": 49163.15,
-          "saved_nvme": false
+          "prompt_ms": 16514.38,
+          "ttft_ms": 16514.38
         },
         {
           "req_id": "s0_t4_fork",
@@ -233,9 +282,8 @@
           "cache_n": 0,
           "prompt_n": 1037,
           "restore_ms": 0.0,
-          "prompt_ms": 53104.04,
-          "ttft_ms": 53104.04,
-          "saved_nvme": false
+          "prompt_ms": 15923.94,
+          "ttft_ms": 15923.94
         },
         {
           "req_id": "s1_t1",
@@ -244,9 +292,8 @@
           "cache_n": 0,
           "prompt_n": 1041,
           "restore_ms": 0.0,
-          "prompt_ms": 49457.13,
-          "ttft_ms": 49457.13,
-          "saved_nvme": false
+          "prompt_ms": 16367.48,
+          "ttft_ms": 16367.48
         },
         {
           "req_id": "noise_2",
@@ -255,9 +302,8 @@
           "cache_n": 0,
           "prompt_n": 312,
           "restore_ms": 0.0,
-          "prompt_ms": 15889.07,
-          "ttft_ms": 15889.07,
-          "saved_nvme": false
+          "prompt_ms": 5073.99,
+          "ttft_ms": 5073.99
         },
         {
           "req_id": "s1_t2",
@@ -266,9 +312,8 @@
           "cache_n": 0,
           "prompt_n": 1149,
           "restore_ms": 0.0,
-          "prompt_ms": 55477.55,
-          "ttft_ms": 55477.55,
-          "saved_nvme": false
+          "prompt_ms": 18408.23,
+          "ttft_ms": 18408.23
         },
         {
           "req_id": "noise_3",
@@ -277,9 +322,8 @@
           "cache_n": 0,
           "prompt_n": 312,
           "restore_ms": 0.0,
-          "prompt_ms": 15982.15,
-          "ttft_ms": 15982.15,
-          "saved_nvme": false
+          "prompt_ms": 5202.16,
+          "ttft_ms": 5202.16
         },
         {
           "req_id": "s1_t3_fork",
@@ -288,9 +332,8 @@
           "cache_n": 0,
           "prompt_n": 1049,
           "restore_ms": 0.0,
-          "prompt_ms": 49528.69,
-          "ttft_ms": 49528.69,
-          "saved_nvme": false
+          "prompt_ms": 16107.34,
+          "ttft_ms": 16107.34
         },
         {
           "req_id": "s1_t4_fork",
@@ -299,27 +342,290 @@
           "cache_n": 0,
           "prompt_n": 1037,
           "restore_ms": 0.0,
-          "prompt_ms": 48006.7,
-          "ttft_ms": 48006.7,
-          "saved_nvme": false
+          "prompt_ms": 15735.79,
+          "ttft_ms": 15735.79
+        },
+        {
+          "req_id": "s2_t1",
+          "kind": "turn1",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1041,
+          "restore_ms": 0.0,
+          "prompt_ms": 15772.5,
+          "ttft_ms": 15772.5
+        },
+        {
+          "req_id": "noise_4",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 312,
+          "restore_ms": 0.0,
+          "prompt_ms": 5028.44,
+          "ttft_ms": 5028.44
+        },
+        {
+          "req_id": "s2_t2",
+          "kind": "turn2_linear",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1149,
+          "restore_ms": 0.0,
+          "prompt_ms": 18061.03,
+          "ttft_ms": 18061.03
+        },
+        {
+          "req_id": "noise_5",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 312,
+          "restore_ms": 0.0,
+          "prompt_ms": 5045.79,
+          "ttft_ms": 5045.79
+        },
+        {
+          "req_id": "s2_t3_fork",
+          "kind": "fork",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1049,
+          "restore_ms": 0.0,
+          "prompt_ms": 16069.84,
+          "ttft_ms": 16069.84
+        },
+        {
+          "req_id": "s2_t4_fork",
+          "kind": "fork",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1037,
+          "restore_ms": 0.0,
+          "prompt_ms": 15820.47,
+          "ttft_ms": 15820.47
+        }
+      ]
+    },
+    {
+      "policy": "Align-Fixed-512",
+      "reqs": 18,
+      "token_hit_rate_pct": 41.85,
+      "total_cache_tok": 6144,
+      "total_prompt_tok": 8536,
+      "mean_ttft_ms": 7677.58,
+      "p50_ttft_ms": 8336.71,
+      "p95_ttft_ms": 16396.41,
+      "mean_fork_ttft_ms": 8512.36,
+      "total_wall_s": 151.58,
+      "nvme_writes_mib": 817.13,
+      "nvme_reads_mib": 1215.7,
+      "num_saves": 6,
+      "num_restores": 9,
+      "mean_save_ms": 89.19,
+      "mean_restore_ms": 72.67,
+      "output_exact_match_pct": 50.0,
+      "per_req": [
+        {
+          "req_id": "s0_t1",
+          "kind": "turn1",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1041,
+          "restore_ms": 0.0,
+          "prompt_ms": 16396.41,
+          "ttft_ms": 16396.41
+        },
+        {
+          "req_id": "noise_0",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 292,
+          "restore_ms": 0.0,
+          "prompt_ms": 4762.77,
+          "ttft_ms": 4762.77
+        },
+        {
+          "req_id": "s0_t2",
+          "kind": "turn2_linear",
+          "restored_from": "nvme:s0_t1@1024",
+          "cache_n": 1024,
+          "prompt_n": 125,
+          "restore_ms": 70.14,
+          "prompt_ms": 2712.55,
+          "ttft_ms": 2782.69
+        },
+        {
+          "req_id": "noise_1",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 312,
+          "restore_ms": 0.0,
+          "prompt_ms": 5092.89,
+          "ttft_ms": 5092.89
+        },
+        {
+          "req_id": "s0_t3_fork",
+          "kind": "fork",
+          "restored_from": "nvme:sess0_trunk@512",
+          "cache_n": 512,
+          "prompt_n": 537,
+          "restore_ms": 95.08,
+          "prompt_ms": 8633.99,
+          "ttft_ms": 8729.07
+        },
+        {
+          "req_id": "s0_t4_fork",
+          "kind": "fork",
+          "restored_from": "nvme:sess0_trunk@512",
+          "cache_n": 512,
+          "prompt_n": 525,
+          "restore_ms": 76.64,
+          "prompt_ms": 8302.73,
+          "ttft_ms": 8379.37
+        },
+        {
+          "req_id": "s1_t1",
+          "kind": "turn1",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1041,
+          "restore_ms": 0.0,
+          "prompt_ms": 16190.69,
+          "ttft_ms": 16190.69
+        },
+        {
+          "req_id": "noise_2",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 312,
+          "restore_ms": 0.0,
+          "prompt_ms": 5040.88,
+          "ttft_ms": 5040.88
+        },
+        {
+          "req_id": "s1_t2",
+          "kind": "turn2_linear",
+          "restored_from": "nvme:s1_t1@1024",
+          "cache_n": 1024,
+          "prompt_n": 125,
+          "restore_ms": 67.08,
+          "prompt_ms": 2745.48,
+          "ttft_ms": 2812.56
+        },
+        {
+          "req_id": "noise_3",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 312,
+          "restore_ms": 0.0,
+          "prompt_ms": 5042.39,
+          "ttft_ms": 5042.39
+        },
+        {
+          "req_id": "s1_t3_fork",
+          "kind": "fork",
+          "restored_from": "nvme:sess1_trunk@512",
+          "cache_n": 512,
+          "prompt_n": 537,
+          "restore_ms": 71.93,
+          "prompt_ms": 8578.98,
+          "ttft_ms": 8650.9
+        },
+        {
+          "req_id": "s1_t4_fork",
+          "kind": "fork",
+          "restored_from": "nvme:sess1_trunk@512",
+          "cache_n": 512,
+          "prompt_n": 525,
+          "restore_ms": 72.43,
+          "prompt_ms": 8320.64,
+          "ttft_ms": 8393.07
+        },
+        {
+          "req_id": "s2_t1",
+          "kind": "turn1",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1041,
+          "restore_ms": 0.0,
+          "prompt_ms": 16086.94,
+          "ttft_ms": 16086.94
+        },
+        {
+          "req_id": "noise_4",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 312,
+          "restore_ms": 0.0,
+          "prompt_ms": 5061.19,
+          "ttft_ms": 5061.19
+        },
+        {
+          "req_id": "s2_t2",
+          "kind": "turn2_linear",
+          "restored_from": "nvme:s2_t1@1024",
+          "cache_n": 1024,
+          "prompt_n": 125,
+          "restore_ms": 63.11,
+          "prompt_ms": 2701.81,
+          "ttft_ms": 2764.92
+        },
+        {
+          "req_id": "noise_5",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 312,
+          "restore_ms": 0.0,
+          "prompt_ms": 5088.05,
+          "ttft_ms": 5088.05
+        },
+        {
+          "req_id": "s2_t3_fork",
+          "kind": "fork",
+          "restored_from": "nvme:sess2_trunk@512",
+          "cache_n": 512,
+          "prompt_n": 537,
+          "restore_ms": 67.68,
+          "prompt_ms": 8517.35,
+          "ttft_ms": 8585.02
+        },
+        {
+          "req_id": "s2_t4_fork",
+          "kind": "fork",
+          "restored_from": "nvme:sess2_trunk@512",
+          "cache_n": 512,
+          "prompt_n": 525,
+          "restore_ms": 69.92,
+          "prompt_ms": 8266.79,
+          "ttft_ms": 8336.71
         }
       ]
     },
     {
       "policy": "2T-Naive",
-      "reqs": 12,
-      "token_hit_rate_pct": 21.21,
-      "total_cache_tok": 2074,
-      "total_prompt_tok": 7706,
-      "mean_ttft_ms": 30504.43,
-      "p50_ttft_ms": 46941.18,
-      "p95_ttft_ms": 48514.19,
-      "nvme_writes_mib": 1642.07,
-      "nvme_reads_mib": 279.56,
-      "num_saves": 12,
-      "num_restores": 2,
-      "mean_save_ms": 497.45,
-      "mean_restore_ms": 195.7,
+      "reqs": 18,
+      "token_hit_rate_pct": 21.19,
+      "total_cache_tok": 3111,
+      "total_prompt_tok": 11569,
+      "mean_ttft_ms": 10074.96,
+      "p50_ttft_ms": 15665.87,
+      "p95_ttft_ms": 16092.83,
+      "mean_fork_ttft_ms": 15891.7,
+      "total_wall_s": 195.08,
+      "nvme_writes_mib": 2464.18,
+      "nvme_reads_mib": 419.5,
+      "num_saves": 18,
+      "num_restores": 3,
+      "mean_save_ms": 54.2,
+      "mean_restore_ms": 103.26,
+      "output_exact_match_pct": 83.3,
       "per_req": [
         {
           "req_id": "s0_t1",
@@ -328,9 +634,8 @@
           "cache_n": 0,
           "prompt_n": 1041,
           "restore_ms": 0.0,
-          "prompt_ms": 48436.72,
-          "ttft_ms": 48436.72,
-          "saved_nvme": true
+          "prompt_ms": 16030.09,
+          "ttft_ms": 16030.09
         },
         {
           "req_id": "noise_0",
@@ -339,9 +644,8 @@
           "cache_n": 0,
           "prompt_n": 292,
           "restore_ms": 0.0,
-          "prompt_ms": 15257.46,
-          "ttft_ms": 15257.46,
-          "saved_nvme": true
+          "prompt_ms": 4845.71,
+          "ttft_ms": 4845.71
         },
         {
           "req_id": "s0_t2",
@@ -349,10 +653,9 @@
           "restored_from": "nvme:s0_t1",
           "cache_n": 1037,
           "prompt_n": 112,
-          "restore_ms": 237.83,
-          "prompt_ms": 8386.08,
-          "ttft_ms": 8623.91,
-          "saved_nvme": true
+          "restore_ms": 68.68,
+          "prompt_ms": 2547.64,
+          "ttft_ms": 2616.33
         },
         {
           "req_id": "noise_1",
@@ -361,9 +664,8 @@
           "cache_n": 0,
           "prompt_n": 312,
           "restore_ms": 0.0,
-          "prompt_ms": 15298.33,
-          "ttft_ms": 15298.33,
-          "saved_nvme": true
+          "prompt_ms": 5218.6,
+          "ttft_ms": 5218.6
         },
         {
           "req_id": "s0_t3_fork",
@@ -372,9 +674,8 @@
           "cache_n": 0,
           "prompt_n": 1049,
           "restore_ms": 0.0,
-          "prompt_ms": 48514.19,
-          "ttft_ms": 48514.19,
-          "saved_nvme": true
+          "prompt_ms": 16092.83,
+          "ttft_ms": 16092.83
         },
         {
           "req_id": "s0_t4_fork",
@@ -383,9 +684,8 @@
           "cache_n": 0,
           "prompt_n": 1037,
           "restore_ms": 0.0,
-          "prompt_ms": 47523.4,
-          "ttft_ms": 47523.4,
-          "saved_nvme": true
+          "prompt_ms": 15735.67,
+          "ttft_ms": 15735.67
         },
         {
           "req_id": "s1_t1",
@@ -394,9 +694,8 @@
           "cache_n": 0,
           "prompt_n": 1041,
           "restore_ms": 0.0,
-          "prompt_ms": 47868.82,
-          "ttft_ms": 47868.82,
-          "saved_nvme": true
+          "prompt_ms": 15909.21,
+          "ttft_ms": 15909.21
         },
         {
           "req_id": "noise_2",
@@ -405,9 +704,8 @@
           "cache_n": 0,
           "prompt_n": 312,
           "restore_ms": 0.0,
-          "prompt_ms": 15361.05,
-          "ttft_ms": 15361.05,
-          "saved_nvme": true
+          "prompt_ms": 5069.01,
+          "ttft_ms": 5069.01
         },
         {
           "req_id": "s1_t2",
@@ -415,10 +713,9 @@
           "restored_from": "nvme:s1_t1",
           "cache_n": 1037,
           "prompt_n": 112,
-          "restore_ms": 153.57,
-          "prompt_ms": 8651.64,
-          "ttft_ms": 8805.21,
-          "saved_nvme": true
+          "restore_ms": 168.01,
+          "prompt_ms": 2513.28,
+          "ttft_ms": 2681.29
         },
         {
           "req_id": "noise_3",
@@ -427,9 +724,8 @@
           "cache_n": 0,
           "prompt_n": 312,
           "restore_ms": 0.0,
-          "prompt_ms": 15165.78,
-          "ttft_ms": 15165.78,
-          "saved_nvme": true
+          "prompt_ms": 4998.13,
+          "ttft_ms": 4998.13
         },
         {
           "req_id": "s1_t3_fork",
@@ -438,9 +734,8 @@
           "cache_n": 0,
           "prompt_n": 1049,
           "restore_ms": 0.0,
-          "prompt_ms": 46941.18,
-          "ttft_ms": 46941.18,
-          "saved_nvme": true
+          "prompt_ms": 16022.18,
+          "ttft_ms": 16022.18
         },
         {
           "req_id": "s1_t4_fork",
@@ -449,27 +744,89 @@
           "cache_n": 0,
           "prompt_n": 1037,
           "restore_ms": 0.0,
-          "prompt_ms": 48257.08,
-          "ttft_ms": 48257.08,
-          "saved_nvme": true
+          "prompt_ms": 15665.87,
+          "ttft_ms": 15665.87
+        },
+        {
+          "req_id": "s2_t1",
+          "kind": "turn1",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1041,
+          "restore_ms": 0.0,
+          "prompt_ms": 15924.85,
+          "ttft_ms": 15924.85
+        },
+        {
+          "req_id": "noise_4",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 312,
+          "restore_ms": 0.0,
+          "prompt_ms": 5056.3,
+          "ttft_ms": 5056.3
+        },
+        {
+          "req_id": "s2_t2",
+          "kind": "turn2_linear",
+          "restored_from": "nvme:s2_t1",
+          "cache_n": 1037,
+          "prompt_n": 112,
+          "restore_ms": 73.09,
+          "prompt_ms": 2490.81,
+          "ttft_ms": 2563.89
+        },
+        {
+          "req_id": "noise_5",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 312,
+          "restore_ms": 0.0,
+          "prompt_ms": 5085.62,
+          "ttft_ms": 5085.62
+        },
+        {
+          "req_id": "s2_t3_fork",
+          "kind": "fork",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1049,
+          "restore_ms": 0.0,
+          "prompt_ms": 16015.17,
+          "ttft_ms": 16015.17
+        },
+        {
+          "req_id": "s2_t4_fork",
+          "kind": "fork",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1037,
+          "restore_ms": 0.0,
+          "prompt_ms": 15818.46,
+          "ttft_ms": 15818.46
         }
       ]
     },
     {
       "policy": "AsymAnchor-2T",
-      "reqs": 12,
-      "token_hit_rate_pct": 60.3,
-      "total_cache_tok": 5902,
-      "total_prompt_tok": 3886,
-      "mean_ttft_ms": 17864.05,
-      "p50_ttft_ms": 15111.36,
-      "p95_ttft_ms": 52099.97,
-      "nvme_writes_mib": 556.97,
-      "nvme_reads_mib": 834.37,
-      "num_saves": 4,
-      "num_restores": 6,
-      "mean_save_ms": 421.32,
-      "mean_restore_ms": 386.16,
+      "reqs": 18,
+      "token_hit_rate_pct": 60.26,
+      "total_cache_tok": 8853,
+      "total_prompt_tok": 5839,
+      "mean_ttft_ms": 5546.63,
+      "p50_ttft_ms": 4861.32,
+      "p95_ttft_ms": 16563.17,
+      "mean_fork_ttft_ms": 2095.63,
+      "total_wall_s": 113.0,
+      "nvme_writes_mib": 835.61,
+      "nvme_reads_mib": 1251.71,
+      "num_saves": 6,
+      "num_restores": 9,
+      "mean_save_ms": 80.72,
+      "mean_restore_ms": 82.52,
+      "output_exact_match_pct": 61.1,
       "per_req": [
         {
           "req_id": "s0_t1",
@@ -478,9 +835,8 @@
           "cache_n": 0,
           "prompt_n": 1045,
           "restore_ms": 0.0,
-          "prompt_ms": 52099.97,
-          "ttft_ms": 52099.97,
-          "saved_nvme": true
+          "prompt_ms": 16276.03,
+          "ttft_ms": 16276.03
         },
         {
           "req_id": "noise_0",
@@ -489,9 +845,8 @@
           "cache_n": 0,
           "prompt_n": 292,
           "restore_ms": 0.0,
-          "prompt_ms": 15224.33,
-          "ttft_ms": 15224.33,
-          "saved_nvme": false
+          "prompt_ms": 4861.32,
+          "ttft_ms": 4861.32
         },
         {
           "req_id": "s0_t2",
@@ -499,10 +854,9 @@
           "restored_from": "nvme:s0_t1",
           "cache_n": 1037,
           "prompt_n": 112,
-          "restore_ms": 216.67,
-          "prompt_ms": 8694.36,
-          "ttft_ms": 8911.03,
-          "saved_nvme": false
+          "restore_ms": 70.22,
+          "prompt_ms": 2553.44,
+          "ttft_ms": 2623.66
         },
         {
           "req_id": "noise_1",
@@ -511,9 +865,8 @@
           "cache_n": 0,
           "prompt_n": 312,
           "restore_ms": 0.0,
-          "prompt_ms": 15376.75,
-          "ttft_ms": 15376.75,
-          "saved_nvme": false
+          "prompt_ms": 5131.43,
+          "ttft_ms": 5131.43
         },
         {
           "req_id": "s0_t3_fork",
@@ -521,10 +874,9 @@
           "restored_from": "nvme:sess0_trunk",
           "cache_n": 957,
           "prompt_n": 92,
-          "restore_ms": 987.55,
-          "prompt_ms": 7679.02,
-          "ttft_ms": 8666.57,
-          "saved_nvme": false
+          "restore_ms": 157.0,
+          "prompt_ms": 2124.43,
+          "ttft_ms": 2281.43
         },
         {
           "req_id": "s0_t4_fork",
@@ -532,10 +884,9 @@
           "restored_from": "nvme:sess0_trunk",
           "cache_n": 957,
           "prompt_n": 80,
-          "restore_ms": 172.58,
-          "prompt_ms": 7165.68,
-          "ttft_ms": 7338.26,
-          "saved_nvme": false
+          "restore_ms": 72.64,
+          "prompt_ms": 1901.87,
+          "ttft_ms": 1974.5
         },
         {
           "req_id": "s1_t1",
@@ -544,9 +895,8 @@
           "cache_n": 0,
           "prompt_n": 1045,
           "restore_ms": 0.0,
-          "prompt_ms": 51783.87,
-          "ttft_ms": 51783.87,
-          "saved_nvme": true
+          "prompt_ms": 16512.16,
+          "ttft_ms": 16512.16
         },
         {
           "req_id": "noise_2",
@@ -555,9 +905,8 @@
           "cache_n": 0,
           "prompt_n": 312,
           "restore_ms": 0.0,
-          "prompt_ms": 16101.69,
-          "ttft_ms": 16101.69,
-          "saved_nvme": false
+          "prompt_ms": 5003.19,
+          "ttft_ms": 5003.19
         },
         {
           "req_id": "s1_t2",
@@ -565,10 +914,9 @@
           "restored_from": "nvme:s1_t1",
           "cache_n": 1037,
           "prompt_n": 112,
-          "restore_ms": 176.88,
-          "prompt_ms": 8631.29,
-          "ttft_ms": 8808.16,
-          "saved_nvme": false
+          "restore_ms": 71.44,
+          "prompt_ms": 2453.94,
+          "ttft_ms": 2525.38
         },
         {
           "req_id": "noise_3",
@@ -577,9 +925,8 @@
           "cache_n": 0,
           "prompt_n": 312,
           "restore_ms": 0.0,
-          "prompt_ms": 15111.36,
-          "ttft_ms": 15111.36,
-          "saved_nvme": false
+          "prompt_ms": 5052.86,
+          "ttft_ms": 5052.86
         },
         {
           "req_id": "s1_t3_fork",
@@ -587,10 +934,9 @@
           "restored_from": "nvme:sess1_trunk",
           "cache_n": 957,
           "prompt_n": 92,
-          "restore_ms": 333.2,
-          "prompt_ms": 7389.32,
-          "ttft_ms": 7722.52,
-          "saved_nvme": false
+          "restore_ms": 74.61,
+          "prompt_ms": 2139.5,
+          "ttft_ms": 2214.11
         },
         {
           "req_id": "s1_t4_fork",
@@ -598,10 +944,69 @@
           "restored_from": "nvme:sess1_trunk",
           "cache_n": 957,
           "prompt_n": 80,
-          "restore_ms": 430.12,
-          "prompt_ms": 6793.95,
-          "ttft_ms": 7224.07,
-          "saved_nvme": false
+          "restore_ms": 74.69,
+          "prompt_ms": 1880.92,
+          "ttft_ms": 1955.62
+        },
+        {
+          "req_id": "s2_t1",
+          "kind": "turn1",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 1045,
+          "restore_ms": 0.0,
+          "prompt_ms": 16563.17,
+          "ttft_ms": 16563.17
+        },
+        {
+          "req_id": "noise_4",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 312,
+          "restore_ms": 0.0,
+          "prompt_ms": 5069.59,
+          "ttft_ms": 5069.59
+        },
+        {
+          "req_id": "s2_t2",
+          "kind": "turn2_linear",
+          "restored_from": "nvme:s2_t1",
+          "cache_n": 1037,
+          "prompt_n": 112,
+          "restore_ms": 68.98,
+          "prompt_ms": 2520.17,
+          "ttft_ms": 2589.15
+        },
+        {
+          "req_id": "noise_5",
+          "kind": "noise",
+          "restored_from": "none",
+          "cache_n": 0,
+          "prompt_n": 312,
+          "restore_ms": 0.0,
+          "prompt_ms": 5057.71,
+          "ttft_ms": 5057.71
+        },
+        {
+          "req_id": "s2_t3_fork",
+          "kind": "fork",
+          "restored_from": "nvme:sess2_trunk",
+          "cache_n": 957,
+          "prompt_n": 92,
+          "restore_ms": 73.12,
+          "prompt_ms": 2088.48,
+          "ttft_ms": 2161.59
+        },
+        {
+          "req_id": "s2_t4_fork",
+          "kind": "fork",
+          "restored_from": "nvme:sess2_trunk",
+          "cache_n": 957,
+          "prompt_n": 80,
+          "restore_ms": 79.98,
+          "prompt_ms": 1906.52,
+          "ttft_ms": 1986.5
         }
       ]
     }

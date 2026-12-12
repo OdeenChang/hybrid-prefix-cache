@@ -1,5 +1,6 @@
-policy,reqs,token_hit_rate_pct,total_cache_tok,total_prompt_tok,mean_ttft_ms,p50_ttft_ms,p95_ttft_ms,nvme_writes_mib,nvme_reads_mib,num_saves,num_restores,mean_save_ms,mean_restore_ms
-No-Cache,12,0.0,0,9780,40162.5,49785.44,58019.43,0.0,0.0,0,0,0.0,0.0
-Align-Fixed,12,0.0,0,9780,39611.71,49163.15,58174.18,0.0,0.0,0,0,0.0,0.0
-2T-Naive,12,21.21,2074,7706,30504.43,46941.18,48514.19,1642.07,279.56,12,2,497.45,195.7
-AsymAnchor-2T,12,60.3,5902,3886,17864.05,15111.36,52099.97,556.97,834.37,4,6,421.32,386.16
+policy,reqs,token_hit_rate_pct,total_cache_tok,total_prompt_tok,mean_ttft_ms,p50_ttft_ms,p95_ttft_ms,mean_fork_ttft_ms,total_wall_s,nvme_writes_mib,nvme_reads_mib,num_saves,num_restores,mean_save_ms,mean_restore_ms,output_exact_match_pct
+No-Cache,18,0.0,0,14680,12467.99,15886.66,18068.37,15978.36,236.94,0.0,0.0,0,0,0.0,0.0,100.0
+Align-Fixed-2048,18,0.0,0,14680,12767.92,15923.94,18408.23,16028.63,242.78,0.0,0.0,0,0,0.0,0.0,100.0
+Align-Fixed-512,18,41.85,6144,8536,7677.58,8336.71,16396.41,8512.36,151.58,817.13,1215.7,6,9,89.19,72.67,50.0
+2T-Naive,18,21.19,3111,11569,10074.96,15665.87,16092.83,15891.7,195.08,2464.18,419.5,18,3,54.2,103.26,83.3
+AsymAnchor-2T,18,60.26,8853,5839,5546.63,4861.32,16563.17,2095.63,113.0,835.61,1251.71,6,9,80.72,82.52,61.1
